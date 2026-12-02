@@ -46,7 +46,8 @@ on:
 
 concurrency:
   group: gazebo-${{ github.head_ref || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  # Only PR runs cancel: a push to main or a merge-queue run always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
