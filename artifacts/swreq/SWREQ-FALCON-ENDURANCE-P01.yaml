@@ -1,37 +1,33 @@
 artifacts:
   - id: SWREQ-FALCON-ENDURANCE-P01
     type: sw-req
-    title: "ENDURANCE-P01 — a commanded position hold stays within 1.0 m horizontally and 0.5 m vertically for one hour on both paths, checked nightly"
+    title: "ENDURANCE-P01 — a commanded position hold stays within 1.0 m horizontally and 0.5 m vertically for one hour on both paths"
     status: verified
     release: falcon-v1.140.0
     description: >
       Commanded to hold a fixed NED position on the reference Gazebo plant,
       the falcon flight cascade shall keep the vehicle within 1.0 m
       horizontally and 0.5 m vertically of the setpoint for at least 3600 s,
-      on both the native binary and the wasm component, as judged by a
-      scheduled nightly soak that fails when either path holds for less than
-      3600 s.
+      on both the native binary and the wasm component.
 
 
-      Measured on plant truth: the native verdict bars final and peak
-      horizontal distance below 1.0 m and final and steady-state RMS vertical
-      error below 0.5 m (examples/falcon-sitl-gz, nominal arm); the wasm
-      harness applies the same horizontal bars (tests/cascade-sitl-wasm).
-      The nightly job is .github/workflows/soak.yml (GZ_FLOOR_S and
-      WASM_FLOOR_S both 3600), with scripts/soak-freshness.rs failing when the
-      schedule stops firing. The same job runs a 12 h analytic-plant hold at
-      IMU_NOISE 0.01 to show that no integrator grows over ~10^7 ticks.
-
-
-      Falsification: wrong if a 1 h gz hold on either path leaves the vehicle
-      more than 1.0 m horizontally or 0.5 m vertically from the setpoint.
-
-
-      Rationale: every mission length of interest is minutes to hours, so a
-      hold measured in seconds does not serve the vehicle (#403). History,
-      including the 2026-10-01 demotion (#497) and the 2026-10-07 promotion
-      (#528): docs/requirements-history/SWREQ-FALCON-ENDURANCE-P01.md.
+      Rationale: every mission length of interest is minutes to hours (#403).
+      History, including the demotion (#497) and the promotion (#528):
+      docs/requirements-history/SWREQ-FALCON-ENDURANCE-P01.md.
     tags: [requirement, falcon, endurance, soak, gazebo, nightly, v1.140]
     links:
       - type: derives-from
         target: SYSREQ-FALCON-010
+    fields:
+      verification-criteria: >
+        Judged on plant truth by the scheduled nightly soak
+        (.github/workflows/soak.yml), which fails when either path's longest
+        holding duration falls below 3600 s (GZ_FLOOR_S and WASM_FLOOR_S, both
+        3600); scripts/soak-freshness.rs fails when the schedule stops firing.
+        The native verdict (examples/falcon-sitl-gz, run_flightcore nominal
+        arm) bars final and peak horizontal distance below 1.0 m and final and
+        steady-state RMS vertical error below 0.5 m; tests/cascade-sitl-wasm
+        applies the same horizontal bars. The same job runs a 12 h
+        analytic-plant hold at IMU_NOISE 0.01 to show that no integrator grows.
+        Falsified if a 1 h gz hold on either path leaves the vehicle more than
+        1.0 m horizontally or 0.5 m vertically from the setpoint.
