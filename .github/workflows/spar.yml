@@ -115,7 +115,9 @@ jobs:
         run: '"$RUNNER_TEMP/swc" --spar "$RUNNER_TEMP/spar/spar"'
 
       # Gate potency, every run: a WIT hand edit, a model edit, an unlisted
-      # .wit and an ungated system root must each fail with their own message.
+      # .wit, an ungated system root, a hand-written entry with no
+      # `blocked-by: spar#N` and a list over its ceiling must each fail with
+      # their own message.
       - name: Planted violations are caught
         shell: bash
         run: scripts/spar-wit-plant.sh "$RUNNER_TEMP/swc" "$RUNNER_TEMP/spar/spar"

@@ -18,7 +18,9 @@ is dead — every file maps to a world, a crate, or a generator). Read this befo
    Each carries a `// Generated from AADL` header. Today: `dronecan/node.wit`,
    `param/service.wit`, `relay-transport/secure-channel.wit`,
    `relay-transport/link/{rx,tx}.wit` and `falcon-system/{cascade,comms,estimator}.wit`.
-   Every other `.wit` must be listed in `wit/HANDWRITTEN.txt`, or the check fails.
+   Every other `.wit` must be listed in `wit/HANDWRITTEN.txt` with the open spar
+   issue that blocks generating it (`blocked-by: spar#N`), or the check fails.
+   The list has a ceiling and only shrinks.
    Regenerate: `rustc --edition 2021 -O scripts/spar-wit-check.rs -o swc &&
    ./swc --spar $(varve which spar | head -1) --write`.
 

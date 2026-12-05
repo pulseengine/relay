@@ -5,7 +5,8 @@
 //! Inputs, all relative to --repo (default "."):
 //!   spar/*.aadl            the models
 //!   spar/wit-codegen.tsv   `root <TAB> generated-file <TAB> committed-path`
-//!   wit/HANDWRITTEN.txt    the .wit files no model generates, one per line
+//!   wit/HANDWRITTEN.txt    the .wit files no model generates, each with
+//!                          `<TAB>blocked-by: spar#N`, under a `# ceiling: N`
 //!
 //! Checks, each a violation (exit 1) when it fails:
 //!   1. every `system implementation` in spar/*.aadl is a root in the manifest,
@@ -231,12 +232,37 @@ fn main() -> ExitCode {
         Ok(s) => s,
         Err(e) => return fatal(format!("wit/HANDWRITTEN.txt: {e}")),
     };
-    let hand: BTreeSet<String> = hand_src
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .map(String::from)
-        .collect();
+    // `<path> <TAB> blocked-by: spar#N[,spar#M]`, and a `# ceiling: N` header.
+    // Owner rule: what spar cannot model is a spar issue, so every entry cites
+    // one, and the list only shrinks.
+    let mut hand: BTreeSet<String> = BTreeSet::new();
+    let mut ceiling: Option<usize> = None;
+    for line in hand_src.lines().map(str::trim) {
+        if let Some(c) = line.strip_prefix("# ceiling:") {
+            ceiling = c.trim().parse().ok();
+            continue;
+        }
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (path, rest) = line.split_once('\t').unwrap_or((line, ""));
+        let issues = rest.trim().strip_prefix("blocked-by:").map(str::trim).unwrap_or("");
+        let valid = !issues.is_empty()
+            && issues.split(',').all(|i| {
+                i.trim().strip_prefix("spar#").is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            });
+        if !valid {
+            fail(format!("unblocked: wit/HANDWRITTEN.txt entry {path} cites no `blocked-by: spar#N`"));
+        }
+        hand.insert(path.trim().to_string());
+    }
+    match ceiling {
+        None => fail("no ceiling: wit/HANDWRITTEN.txt has no `# ceiling: N` line".into()),
+        Some(c) if hand.len() > c => {
+            fail(format!("grown: wit/HANDWRITTEN.txt lists {} files, over its ceiling of {c}; the list only shrinks", hand.len()))
+        }
+        _ => {}
+    }
     let mut all = BTreeSet::new();
     if let Err(e) = wit_files(&repo.join("wit"), &repo, &mut all) {
         return fatal(format!("wit/: {e}"));

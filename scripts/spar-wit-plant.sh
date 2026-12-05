@@ -24,4 +24,8 @@ P=$(fresh); printf 'package x:y;\n' > "$P/wit/stray.wit"
 expect unlisted-wit "$P" "unlisted: wit/stray.wit" || ok=1
 P=$(fresh); printf '\npackage Planted_Root\npublic\n  system S\n  end S;\n  system implementation S.I\n  end S.I;\nend Planted_Root;\n' > "$P/spar/planted.aadl"
 expect ungated-root "$P" "ungated root: Planted_Root::S.I" || ok=1
+P=$(fresh); sed -i.bak "s|^wit/falcon-flight/flight.wit\t.*|wit/falcon-flight/flight.wit|" "$P/wit/HANDWRITTEN.txt" && rm "$P/wit/HANDWRITTEN.txt.bak"
+expect unblocked-entry "$P" "unblocked: wit/HANDWRITTEN.txt entry wit/falcon-flight/flight.wit" || ok=1
+P=$(fresh); printf "package x:y;\n" > "$P/wit/stray.wit"; printf "wit/stray.wit\tblocked-by: spar#709\n" >> "$P/wit/HANDWRITTEN.txt"
+expect grown-list "$P" "grown: wit/HANDWRITTEN.txt lists 26 files, over its ceiling of 25" || ok=1
 exit $ok

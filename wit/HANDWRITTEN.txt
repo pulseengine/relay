@@ -1,27 +1,37 @@
-# .wit files no spar model generates. Every other wit/**/*.wit must be
-# generated (spar/wit-codegen.tsv). scripts/spar-wit-check.rs fails on a file in neither.
-wit/components/checksum/component.wit
-wit/components/data-storage/component.wit
-wit/components/file-manager/component.wit
-wit/components/housekeeping/component.wit
-wit/components/limit-checker/component.wit
-wit/components/scheduler/component.wit
-wit/components/stored-command/component.wit
-wit/components/table-services/component.wit
-wit/falcon-cascade-step/cascade_step.wit
-wit/falcon-cascade-stream/cascade_stream.wit
-wit/falcon-cascade/cascade.wit
-wit/falcon-control/mixer.wit
-wit/falcon-control/rate.wit
-wit/falcon-flight/flight.wit
-wit/interfaces/relay-common-types/types.wit
-wit/interfaces/relay-control/dynamics.wit
-wit/interfaces/relay-events/events.wit
-wit/interfaces/relay-executive/executive.wit
-wit/interfaces/relay-mavlink/protocol.wit
-wit/interfaces/relay-software-bus/bus.wit
-wit/interfaces/relay-tables/tables.wit
-wit/interfaces/relay-time/time.wit
-wit/primitives/transformers.wit
-wit/worlds/relay-falcon.wit
-wit/worlds/relay-minimal.wit
+# .wit files no spar model generates yet. Owner rule (2026-12-05): "if we can't
+# model things of our world in spar, it is also a spar issue." Every entry
+# names the open spar issue(s) for the missing codegen capability:
+#   <path> <TAB> blocked-by: spar#N[,spar#M...]
+#   spar#709 typed records/enums/option/funcs + naming
+#   spar#710 P3 async: stream<T>, future<T>, async func
+#   spar#711 string, list<T>, result, variant, flags, tuple
+#   spar#712 cross-package use, world imports/exports, multi-interface packages
+# The list only shrinks: scripts/spar-wit-check.rs fails on an entry without a
+# blocked-by, and on more entries than the ceiling below. Lower the ceiling in
+# the PR that moves a file to spar/wit-codegen.tsv; never raise it.
+# ceiling: 25
+wit/components/checksum/component.wit	blocked-by: spar#709,spar#711
+wit/components/data-storage/component.wit	blocked-by: spar#709,spar#711
+wit/components/file-manager/component.wit	blocked-by: spar#709,spar#711
+wit/components/housekeeping/component.wit	blocked-by: spar#709,spar#710,spar#711,spar#712
+wit/components/limit-checker/component.wit	blocked-by: spar#709,spar#710,spar#712
+wit/components/scheduler/component.wit	blocked-by: spar#709,spar#710,spar#712
+wit/components/stored-command/component.wit	blocked-by: spar#709,spar#710,spar#712
+wit/components/table-services/component.wit	blocked-by: spar#709,spar#711
+wit/falcon-cascade-step/cascade_step.wit	blocked-by: spar#709
+wit/falcon-cascade-stream/cascade_stream.wit	blocked-by: spar#709,spar#710,spar#712
+wit/falcon-cascade/cascade.wit	blocked-by: spar#709,spar#712
+wit/falcon-control/mixer.wit	blocked-by: spar#709
+wit/falcon-control/rate.wit	blocked-by: spar#709
+wit/falcon-flight/flight.wit	blocked-by: spar#709
+wit/interfaces/relay-common-types/types.wit	blocked-by: spar#709,spar#711
+wit/interfaces/relay-control/dynamics.wit	blocked-by: spar#709,spar#711,spar#712
+wit/interfaces/relay-events/events.wit	blocked-by: spar#709,spar#711,spar#712
+wit/interfaces/relay-executive/executive.wit	blocked-by: spar#709,spar#711,spar#712
+wit/interfaces/relay-mavlink/protocol.wit	blocked-by: spar#709,spar#711
+wit/interfaces/relay-software-bus/bus.wit	blocked-by: spar#709,spar#711,spar#712
+wit/interfaces/relay-tables/tables.wit	blocked-by: spar#709,spar#711
+wit/interfaces/relay-time/time.wit	blocked-by: spar#709,spar#712
+wit/primitives/transformers.wit	blocked-by: spar#709,spar#710,spar#711,spar#712
+wit/worlds/relay-falcon.wit	blocked-by: spar#709,spar#711,spar#712
+wit/worlds/relay-minimal.wit	blocked-by: spar#709,spar#712
