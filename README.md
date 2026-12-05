@@ -3,7 +3,7 @@
 **Stream-based component framework for safety-critical real-time systems, with formal proofs of specific safety properties (Verus, Kani, Rocq and Lean).**
 
 Relay is a flight-software substrate: WIT-typed `stream<T>` components,
-fused statically at build time by [meld](https://github.com/pulseengine/meld),
+composed statically at build time by [meld](https://github.com/pulseengine/meld),
 AOT-compiled to ARM/RISC-V by [synth](https://github.com/pulseengine/synth),
 run on [Gale](https://github.com/pulseengine/gale) (a Rust port of Zephyr
 kernel primitives with Verus, Rocq and Lean proofs on its source; scope in its
@@ -16,9 +16,15 @@ mission-layer crates (19 `verus_test` targets in `BUILD.bazel`),
 the sch, sc, lc, hs and cfdp engines plus the sin/cos approximations
 (`proofs/rocq/`), and **Lean** for the Lyapunov algebra and WCET
 composition (`proofs/lean/`). The PX4-DNA control cascade has no Verus
-target, the IEKF estimator is property-tested, and composed-pipeline
-MC/DC coverage is 0/2713 because the witness harness cannot yet drive
-the stream exports ([#202](https://github.com/pulseengine/relay/issues/202)). Traceability via
+target, and the IEKF estimator is property-tested. witness exercised
+299/2006 branches on the composed cascade through a sync sibling
+component (falcon-v1.80.0, [#213](https://github.com/pulseengine/relay/pull/213));
+MC/DC on the flight component itself is not measured yet
+([#145](https://github.com/pulseengine/relay/issues/145)). The plain engine
+mirrors are checked against the strip of their Verus source for 3 of 16
+engines (relay-ci, relay-mm, relay-to; `scripts/engine-mirror-converged.txt`);
+the other 13 still carry hand-written residue
+([#253](https://github.com/pulseengine/relay/issues/253)). Traceability via
 [rivet](https://github.com/pulseengine/rivet).
 
 Part of the [pulseengine](https://github.com/pulseengine) WebAssembly Component Model engine.
@@ -38,7 +44,7 @@ shared mutable state.
 
 ## falcon — the dual-DNA flight stack
 
-falcon fuses cFS-DNA mission semantics with the PX4-DNA control cascade.
+falcon combines cFS-DNA mission semantics with the PX4-DNA control cascade.
 The cascade (**IEKF → geometric SE(3) → ADRC → mixer**) flies
 autonomous waypoint missions in **Gazebo Harmonic SITL**, runs bare-metal on
 an emulated **Cortex-M (STM32H743)**, and sits behind a backend-agnostic

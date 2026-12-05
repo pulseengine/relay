@@ -23,7 +23,10 @@ artifacts:
         Judged on plant truth by the scheduled nightly soak
         (.github/workflows/soak.yml), which fails when either path's longest
         holding duration falls below 3600 s (GZ_FLOOR_S and WASM_FLOOR_S, both
-        3600); scripts/soak-freshness.rs fails when the schedule stops firing.
+        3600); the soak-freshness job in .github/workflows/pr-branch-keeper.yml
+        fails on every push to main when the newest schedule-event soak run is
+        over 36 h old (scripts/soak-freshness.rs --gate), after planted stale and
+        fresh inputs prove it can fail.
         The native verdict (examples/falcon-sitl-gz, run_flightcore nominal
         arm) bars final and peak horizontal distance below 1.0 m and final and
         steady-state RMS vertical error below 0.5 m; tests/cascade-sitl-wasm
