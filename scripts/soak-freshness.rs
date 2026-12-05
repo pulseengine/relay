@@ -32,6 +32,10 @@
 //!   scripts/soak-freshness.rs              report (exit 0)
 //!   scripts/soak-freshness.rs --gate       exit 1 when stale
 //!   scripts/soak-freshness.rs --max-age-h 36
+//!   scripts/soak-freshness.rs --gate --runs-json F --now 2026-12-05T00:00:00Z
+//!       read the run list from F instead of `gh` and take "now" from the
+//!       flag: the planted-input controls (stale must exit 1, fresh exit 0)
+//!       that prove the gate can fail. Used by pr-branch-keeper.yml.
 //!
 //! ```cargo
 //! [dependencies]
@@ -58,22 +62,33 @@ fn main() -> Result<()> {
         .and_then(|w| w[1].parse::<i64>().ok())
         .unwrap_or(DEFAULT_MAX_AGE_H);
 
-    if Command::new("gh").arg("--version").output().is_err() {
-        // A missing tool must fail loudly: the fleet monitor ran
-        // `gh api ... || true` on boxes without gh for months and every answer
-        // was an empty result (#436).
-        bail!("soak-freshness: `gh` is not on PATH — refusing to report a fresh soak it could not check");
-    }
+    let flag = |name: &str| args.windows(2).find(|w| w[0] == name).map(|w| w[1].clone());
+    let runs_json = flag("--runs-json");
+    let now_flag = flag("--now");
 
-    let out = Command::new("gh")
-        .args([
-            "run", "list", "--repo", REPO, "--workflow", "soak.yml",
-            "--limit", "40", "--json", "event,status,conclusion,createdAt,databaseId",
-        ])
-        .output()
-        .context("gh run list failed")?;
+    let raw = if let Some(path) = &runs_json {
+        std::fs::read(path).with_context(|| format!("could not read --runs-json {path}"))?
+    } else {
+        if Command::new("gh").arg("--version").output().is_err() {
+            // A missing tool must fail loudly: the fleet monitor ran
+            // `gh api ... || true` on boxes without gh for months and every
+            // answer was an empty result (#436).
+            bail!("soak-freshness: `gh` is not on PATH — refusing to report a fresh soak it could not check");
+        }
+        let out = Command::new("gh")
+            .args([
+                "run", "list", "--repo", REPO, "--workflow", "soak.yml",
+                "--limit", "40", "--json", "event,status,conclusion,createdAt,databaseId",
+            ])
+            .output()
+            .context("gh run list failed")?;
+        if !out.status.success() {
+            bail!("gh run list exited {}: {}", out.status, String::from_utf8_lossy(&out.stderr));
+        }
+        out.stdout
+    };
     let runs: serde_json::Value =
-        serde_json::from_slice(&out.stdout).context("gh run list did not return JSON")?;
+        serde_json::from_slice(&raw).context("the run list is not JSON")?;
     let runs = runs.as_array().cloned().unwrap_or_default();
 
     // Count what we are NOT allowed to count, so the report says why.
@@ -126,10 +141,13 @@ fn main() -> Result<()> {
         }
         None
     };
-    let now = epoch(&String::from_utf8_lossy(
-        &Command::new("date").args(["-u", "+%Y-%m-%dT%H:%M:%SZ"]).output()?.stdout,
-    ).trim().to_string())
-        .context("could not read the current time")?;
+    let now_s = match &now_flag {
+        Some(s) => s.clone(),
+        None => String::from_utf8_lossy(
+            &Command::new("date").args(["-u", "+%Y-%m-%dT%H:%M:%SZ"]).output()?.stdout,
+        ).trim().to_string(),
+    };
+    let now = epoch(&now_s).with_context(|| format!("could not parse the current time {now_s:?}"))?;
     let then = epoch(created).with_context(|| format!("could not parse createdAt {created:?}"))?;
     let age_h = (now - then) / 3600;
     let concl = newest["conclusion"].as_str().unwrap_or("running");
