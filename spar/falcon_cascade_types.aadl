@@ -1,0 +1,364 @@
+-- Falcon cascade seam types: the AADL data model of
+-- wit/falcon-cascade/cascade.wit (package pulseengine:falcon-cascade@0.13.0).
+--
+-- Owner decision 2026-12-05: every WIT file derives from spar. cascade.wit is
+-- the first hand-written group to move, and it waits on typed WIT codegen
+-- (spar#709): spar 0.49.0 lowers every data classifier to `list<u8>`. This
+-- package is spar#709's integration fixture; until codegen emits records from
+-- it, cascade.wit stays in wit/HANDWRITTEN.txt and remains the source of truth.
+--
+-- MECHANICAL: generated from cascade.wit's records (field order, names, types)
+-- so the two cannot disagree by hand. Mapping:
+--   record r { f: T }   ->  data R + data implementation R.Impl, one data
+--                           subcomponent per field, in WIT field order
+--   f32/u8/u32/s32/bool ->  Base_Types::Float_32 / Unsigned_8 / Unsigned_32 /
+--                           Integer_32 / Boolean
+--   option<T>           ->  the T subcomponent with Wit::Optional => true
+--   enum e { a, b }     ->  Data_Representation => Enum + Enumerators
+--   kebab-case          ->  snake_case (spar's WIT ident kebab-cases back)
+--   AADL reserved word  ->  renamed, with Wit::Name giving the WIT field name
+--                           (flight-state.mode -> flight_mode)
+-- 19 records from `interface types`, 2 from `interface pilot`
+-- (supervisor-config, sensor-calibration) and `enum pilot-command`.
+package Falcon_Cascade_Types
+public
+  with Data_Model, Base_Types, Wit;
+
+  -- ── interface types ────────────────────────────────────────────────
+  data VehicleState
+    properties
+      Data_Model::Data_Representation => Struct;
+  end VehicleState;
+
+  data implementation VehicleState.Impl
+    subcomponents
+      qw : data Base_Types::Float_32;
+      qx : data Base_Types::Float_32;
+      qy : data Base_Types::Float_32;
+      qz : data Base_Types::Float_32;
+      pos_n : data Base_Types::Float_32;
+      pos_e : data Base_Types::Float_32;
+      pos_d : data Base_Types::Float_32;
+      vel_n : data Base_Types::Float_32;
+      vel_e : data Base_Types::Float_32;
+      vel_d : data Base_Types::Float_32;
+      wx : data Base_Types::Float_32;
+      wy : data Base_Types::Float_32;
+      wz : data Base_Types::Float_32;
+      innovation : data Base_Types::Float_32;
+  end VehicleState.Impl;
+
+  data FlightState
+    properties
+      Data_Model::Data_Representation => Struct;
+  end FlightState;
+
+  data implementation FlightState.Impl
+    subcomponents
+      tick_head : data Base_Types::Unsigned_32;
+      qw : data Base_Types::Float_32;
+      qx : data Base_Types::Float_32;
+      qy : data Base_Types::Float_32;
+      qz : data Base_Types::Float_32;
+      pos_n : data Base_Types::Float_32;
+      pos_e : data Base_Types::Float_32;
+      pos_d : data Base_Types::Float_32;
+      vel_n : data Base_Types::Float_32;
+      vel_e : data Base_Types::Float_32;
+      vel_d : data Base_Types::Float_32;
+      wx : data Base_Types::Float_32;
+      wy : data Base_Types::Float_32;
+      wz : data Base_Types::Float_32;
+      bgx : data Base_Types::Float_32;
+      bgy : data Base_Types::Float_32;
+      bgz : data Base_Types::Float_32;
+      innovation : data Base_Types::Float_32;
+      failed_rotor : data Base_Types::Unsigned_8;
+      flight_mode : data Base_Types::Unsigned_8 {Wit::Name => "mode";};
+      failsafe : data Base_Types::Unsigned_32;
+      valid : data Base_Types::Unsigned_32;
+      prearm_failing : data Base_Types::Unsigned_32;
+      tick_tail : data Base_Types::Unsigned_32;
+  end FlightState.Impl;
+
+  data ImuSample
+    properties
+      Data_Model::Data_Representation => Struct;
+  end ImuSample;
+
+  data implementation ImuSample.Impl
+    subcomponents
+      ax : data Base_Types::Float_32;
+      ay : data Base_Types::Float_32;
+      az : data Base_Types::Float_32;
+      gx : data Base_Types::Float_32;
+      gy : data Base_Types::Float_32;
+      gz : data Base_Types::Float_32;
+  end ImuSample.Impl;
+
+  data AttitudeSetpoint
+    properties
+      Data_Model::Data_Representation => Struct;
+  end AttitudeSetpoint;
+
+  data implementation AttitudeSetpoint.Impl
+    subcomponents
+      qw : data Base_Types::Float_32;
+      qx : data Base_Types::Float_32;
+      qy : data Base_Types::Float_32;
+      qz : data Base_Types::Float_32;
+      thrust : data Base_Types::Float_32;
+  end AttitudeSetpoint.Impl;
+
+  data RateSetpoint
+    properties
+      Data_Model::Data_Representation => Struct;
+  end RateSetpoint;
+
+  data implementation RateSetpoint.Impl
+    subcomponents
+      rx : data Base_Types::Float_32;
+      ry : data Base_Types::Float_32;
+      rz : data Base_Types::Float_32;
+      thrust : data Base_Types::Float_32;
+  end RateSetpoint.Impl;
+
+  data TorqueSetpoint
+    properties
+      Data_Model::Data_Representation => Struct;
+  end TorqueSetpoint;
+
+  data implementation TorqueSetpoint.Impl
+    subcomponents
+      tx : data Base_Types::Float_32;
+      ty : data Base_Types::Float_32;
+      tz : data Base_Types::Float_32;
+      thrust : data Base_Types::Float_32;
+  end TorqueSetpoint.Impl;
+
+  data MotorPwm
+    properties
+      Data_Model::Data_Representation => Struct;
+  end MotorPwm;
+
+  data implementation MotorPwm.Impl
+    subcomponents
+      m1 : data Base_Types::Float_32;
+      m2 : data Base_Types::Float_32;
+      m3 : data Base_Types::Float_32;
+      m4 : data Base_Types::Float_32;
+  end MotorPwm.Impl;
+
+  data Waypoint
+    properties
+      Data_Model::Data_Representation => Struct;
+  end Waypoint;
+
+  data implementation Waypoint.Impl
+    subcomponents
+      north : data Base_Types::Float_32;
+      east : data Base_Types::Float_32;
+      down : data Base_Types::Float_32;
+      yaw : data Base_Types::Float_32;
+  end Waypoint.Impl;
+
+  data Vec3
+    properties
+      Data_Model::Data_Representation => Struct;
+  end Vec3;
+
+  data implementation Vec3.Impl
+    subcomponents
+      x : data Base_Types::Float_32;
+      y : data Base_Types::Float_32;
+      z : data Base_Types::Float_32;
+  end Vec3.Impl;
+
+  data SensorFrame
+    properties
+      Data_Model::Data_Representation => Struct;
+  end SensorFrame;
+
+  data implementation SensorFrame.Impl
+    subcomponents
+      imu : data ImuSample.Impl;
+      dt_s : data Base_Types::Float_32;
+      position_ned : data Vec3.Impl {Wit::Optional => true;};
+      mag_body : data Vec3.Impl {Wit::Optional => true;};
+      heading_rad : data Base_Types::Float_32 {Wit::Optional => true;};
+      motor_rpm : data RotorRpm.Impl {Wit::Optional => true;};
+      battery_v : data Base_Types::Float_32 {Wit::Optional => true;};
+  end SensorFrame.Impl;
+
+  data RotorRpm
+    properties
+      Data_Model::Data_Representation => Struct;
+  end RotorRpm;
+
+  data implementation RotorRpm.Impl
+    subcomponents
+      m1 : data Base_Types::Integer_32;
+      m2 : data Base_Types::Integer_32;
+      m3 : data Base_Types::Integer_32;
+      m4 : data Base_Types::Integer_32;
+  end RotorRpm.Impl;
+
+  data VehicleConfig
+    properties
+      Data_Model::Data_Representation => Struct;
+  end VehicleConfig;
+
+  data implementation VehicleConfig.Impl
+    subcomponents
+      hover_thrust : data Base_Types::Float_32;
+      loop_rate_hz : data Base_Types::Float_32;
+      pos_var : data Base_Types::Float_32;
+      process_floor_vel : data Base_Types::Float_32;
+      process_floor_pos : data Base_Types::Float_32;
+      altitude_kp : data Base_Types::Float_32;
+      altitude_kd : data Base_Types::Float_32;
+      altitude_ki : data Base_Types::Float_32;
+      position_ki : data Base_Types::Float_32;
+  end VehicleConfig.Impl;
+
+  data NavState
+    properties
+      Data_Model::Data_Representation => Struct;
+  end NavState;
+
+  data implementation NavState.Impl
+    subcomponents
+      qw : data Base_Types::Float_32;
+      qx : data Base_Types::Float_32;
+      qy : data Base_Types::Float_32;
+      qz : data Base_Types::Float_32;
+      vel_n : data Base_Types::Float_32;
+      vel_e : data Base_Types::Float_32;
+      vel_d : data Base_Types::Float_32;
+      pos_n : data Base_Types::Float_32;
+      pos_e : data Base_Types::Float_32;
+      pos_d : data Base_Types::Float_32;
+      bgx : data Base_Types::Float_32;
+      bgy : data Base_Types::Float_32;
+      bgz : data Base_Types::Float_32;
+      bax : data Base_Types::Float_32;
+      bay : data Base_Types::Float_32;
+      baz : data Base_Types::Float_32;
+  end NavState.Impl;
+
+  data EstimatorHealth
+    properties
+      Data_Model::Data_Representation => Struct;
+  end EstimatorHealth;
+
+  data implementation EstimatorHealth.Impl
+    subcomponents
+      tilt_uncertainty : data Base_Types::Float_32;
+      nav_compromised : data Base_Types::Boolean;
+      gnss_diverged : data Base_Types::Boolean;
+  end EstimatorHealth.Impl;
+
+  data EstimatorConfig
+    properties
+      Data_Model::Data_Representation => Struct;
+  end EstimatorConfig;
+
+  data implementation EstimatorConfig.Impl
+    subcomponents
+      pos_var : data Base_Types::Float_32;
+      process_floor_vel : data Base_Types::Float_32;
+      process_floor_pos : data Base_Types::Float_32;
+  end EstimatorConfig.Impl;
+
+  data ControlConfig
+    properties
+      Data_Model::Data_Representation => Struct;
+  end ControlConfig;
+
+  data implementation ControlConfig.Impl
+    subcomponents
+      hover_thrust : data Base_Types::Float_32;
+      altitude_kp : data Base_Types::Float_32;
+      altitude_kd : data Base_Types::Float_32;
+      altitude_ki : data Base_Types::Float_32;
+      position_ki : data Base_Types::Float_32;
+  end ControlConfig.Impl;
+
+  data ControlStatus
+    properties
+      Data_Model::Data_Representation => Struct;
+  end ControlStatus;
+
+  data implementation ControlStatus.Impl
+    subcomponents
+      flying : data Base_Types::Boolean;
+      max_motor : data Base_Types::Float_32;
+      failed_rotor : data Base_Types::Unsigned_8;
+  end ControlStatus.Impl;
+
+  data ControlOutput
+    properties
+      Data_Model::Data_Representation => Struct;
+  end ControlOutput;
+
+  data implementation ControlOutput.Impl
+    subcomponents
+      m1 : data Base_Types::Float_32;
+      m2 : data Base_Types::Float_32;
+      m3 : data Base_Types::Float_32;
+      m4 : data Base_Types::Float_32;
+      status : data ControlStatus.Impl;
+  end ControlOutput.Impl;
+
+  data CalibrationParams
+    properties
+      Data_Model::Data_Representation => Struct;
+  end CalibrationParams;
+
+  data implementation CalibrationParams.Impl
+    subcomponents
+      gyro_bias : data Vec3.Impl;
+      accel_bias : data Vec3.Impl;
+      accel_scale : data Vec3.Impl;
+      mag_offset : data Vec3.Impl;
+      mag_scale : data Vec3.Impl;
+      mag_offdiag : data Vec3.Impl;
+  end CalibrationParams.Impl;
+
+  -- ── interface pilot ────────────────────────────────────────────────
+  data SupervisorConfig
+    properties
+      Data_Model::Data_Representation => Struct;
+  end SupervisorConfig;
+
+  data implementation SupervisorConfig.Impl
+    subcomponents
+      home : data Vec3.Impl;
+      fence_radius : data Base_Types::Float_32;
+      cruise_alt : data Base_Types::Float_32;
+      low_batt_v : data Base_Types::Float_32;
+  end SupervisorConfig.Impl;
+
+  data SensorCalibration
+    properties
+      Data_Model::Data_Representation => Struct;
+  end SensorCalibration;
+
+  data implementation SensorCalibration.Impl
+    subcomponents
+      gyro_bias : data Vec3.Impl;
+      accel_bias : data Vec3.Impl;
+      accel_scale : data Vec3.Impl;
+      mag_offset : data Vec3.Impl;
+      mag_scale : data Vec3.Impl;
+      mag_offdiag : data Vec3.Impl;
+  end SensorCalibration.Impl;
+
+  data PilotCommand
+    properties
+      Data_Model::Data_Representation => Enum;
+      Data_Model::Enumerators => ("arm", "request_takeoff", "request_mission",
+        "request_loiter", "request_rtl", "request_land", "request_disarm",
+        "terminate");
+  end PilotCommand;
+end Falcon_Cascade_Types;
