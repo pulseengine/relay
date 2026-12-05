@@ -5,7 +5,7 @@ edition = "2021"
 publish = false
 
 [dependencies]
-wasmtime = { version = "50.0.3", features = ["component-model"] }
+wasmtime = { version = "51.0.1", features = ["component-model"] }
 anyhow = "1"
 
 [workspace]
