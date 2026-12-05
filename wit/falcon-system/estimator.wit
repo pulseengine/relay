@@ -1,0 +1,17 @@
+// Generated from AADL process: Falcon_Cascade::estimator
+package falcon-cascade:estimator;
+
+interface estimator-ports {
+    type falcon-types-sensor-frame = list<u8>;
+    type falcon-types-vehicle-state = list<u8>;
+    type in-flight = list<u8>;
+
+    sensors-in: func() -> falcon-types-sensor-frame;
+    in-flight-in: func() -> in-flight;
+    set-nav-out: func(val: falcon-types-vehicle-state);
+}
+
+world estimator-world {
+    import estimator-ports;
+    export est-compute: func();
+}

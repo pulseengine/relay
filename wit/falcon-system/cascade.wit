@@ -1,0 +1,19 @@
+// Generated from AADL process: Falcon_Cascade::cascade
+package falcon-cascade:cascade;
+
+interface cascade-ports {
+    type falcon-types-motor-pwm = list<u8>;
+    type falcon-types-vehicle-state = list<u8>;
+    type falcon-types-waypoint = list<u8>;
+    type in-flight = list<u8>;
+
+    nav-in: func() -> falcon-types-vehicle-state;
+    waypoint-in: func() -> falcon-types-waypoint;
+    set-pwm-out: func(val: falcon-types-motor-pwm);
+    set-in-flight-out: func(val: in-flight);
+}
+
+world cascade-world {
+    import cascade-ports;
+    export casc-compute: func();
+}
