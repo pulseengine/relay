@@ -1,0 +1,10 @@
+# root<TAB>generated file<TAB>committed path. Every `system implementation` in
+# spar/*.aadl must appear here (scripts/spar-wit-check.rs). Regenerate with --write.
+Relay_Transport::SecureEndpoint.Channel	channel.wit	wit/relay-transport/secure-channel.wit
+Relay_Transport::SecureTransport.Link	rx.wit	wit/relay-transport/link/rx.wit
+Relay_Transport::SecureTransport.Link	tx.wit	wit/relay-transport/link/tx.wit
+Falcon_DroneCAN::DroneCanNode.Fmu	node.wit	wit/dronecan/node.wit
+Falcon_Param::ParamStore.Fmu	service.wit	wit/param/service.wit
+Falcon_System::Falcon.Quad	cascade.wit	wit/falcon-system/cascade.wit
+Falcon_System::Falcon.Quad	comms.wit	wit/falcon-system/comms.wit
+Falcon_System::Falcon.Quad	estimator.wit	wit/falcon-system/estimator.wit

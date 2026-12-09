@@ -1,24 +1,28 @@
 // Generated from AADL process: Falcon_DroneCAN::node
-package falcon-dronecan:node;
+package falcon-drone-c-a-n:node;
 
 interface node-ports {
-    type canframe = list<u8>;
-    type escrawcommand = list<u8>;
-    type nodestatus = list<u8>;
-    type sensorsample = list<u8>;
+    type can-frame = list<u8>;
+    type esc-raw-command = list<u8>;
+    type node-status = list<u8>;
+    type sensor-sample = list<u8>;
     type transfer = list<u8>;
 
-    frames-in: func() -> canframe;
+    frames-in: func() -> can-frame;
     set-transfer-out: func(val: transfer);
-    set-status-out: func(val: nodestatus);
-    command-in: func() -> escrawcommand;
-    set-sample-out: func(val: sensorsample);
+    set-status-out: func(val: node-status);
+    command-in: func() -> esc-raw-command;
+    set-sample-out: func(val: sensor-sample);
 }
 
 world node-world {
     import node-ports;
-    export reassemble: func();
-    export heartbeat: func();
-    export command: func();
-    export decode: func();
+    export reassemble-initialize: func();
+    export reassemble-compute: func();
+    export reassemble-finalize: func();
+    export heartbeat-compute: func();
+    export command-compute: func();
+    export decode-initialize: func();
+    export decode-compute: func();
+    export decode-finalize: func();
 }

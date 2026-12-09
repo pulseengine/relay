@@ -1,138 +1,123 @@
 name: Spar
 
-# Gates the spar AADL architecture models: they must PARSE cleanly, INSTANTIATE
-# + ANALYZE with zero errors, and the GENERATED transport WIT must stay in sync
-# with the model. Closes the drift gap flagged in v1.61 (relay#180): until now
-# NO workflow ran spar, so spar/*.aadl (and the WIT derived from it) could rot
-# unnoticed — the same "exercised, not lazy-eval-skipped" lesson as #168. The
-# model is only load-bearing if a gate runs it.
+# The spar AADL models are LOAD-BEARING (owner decision 2026-12-05, relay
+# first): every system root must analyze with zero errors, every WIT file the
+# models generate must be committed and byte-identical to a fresh
+# `spar codegen`, every other wit/**/*.wit must be declared hand-written, and a
+# planted violation must turn this job red. All of it is in
+# scripts/spar-wit-check.rs; the manifest is spar/wit-codegen.tsv and the
+# hand-written list is wit/HANDWRITTEN.txt.
+#
+# REQUIRABLE: no workflow-level `paths:` filter. A workflow that never triggers
+# leaves a required context pending forever; a SKIPPED job satisfies it. So the
+# `changes` job decides, and `spar` skips on PRs that touch none of its inputs.
+# merge_group, push to main and workflow_dispatch always run it.
 
 on:
   push:
     branches: [main]
-  # PR runs are path-filtered (CI diet): the Spar AADL->WIT drift gate concerns
-  # the architecture models and the generated WIT. NON-REQUIRED check; skip
-  # never blocks a merge. push:main stays UNFILTERED (backstop).
   pull_request:
     branches: [main]
-    paths:
-      - 'spar/**'
-      - 'wit/**'
-      - '.github/workflows/spar.yml'
+  merge_group:
+  workflow_dispatch:
 
 concurrency:
-  # PRs / non-main pushes: cancel superseded runs. Main: never cancel — every
+  # PRs: cancel superseded runs. Main and the merge queue: never cancel, every
   # commit needs a completed verdict (mirrors the Kani gate's policy).
   group: spar-${{ github.head_ref || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
+  changes:
+    name: Spar inputs changed?
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","light"]') || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != pull_request ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "$EVENT: always runs"; exit 0
+          fi
+          # A diff that cannot be computed runs the gate rather than skipping it.
+          if ! files=$(git diff --name-only "$BASE...$HEAD"); then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "::warning::diff failed; running"; exit 0
+          fi
+          if grep -qE '^(spar/|wit/|scripts/spar-wit-|\.github/workflows/spar\.yml$)' <<<"$files"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   spar:
     name: Spar AADL gate
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     # Routes fork PRs to GitHub-hosted runners by default. This is NOT a security
     # boundary: a fork PR can edit this file. Isolation is enforced by the org's
     # smithy runner-group policy and fork-PR approval (pulseengine/warte#35).
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","rust-cpu"]') || 'ubuntu-24.04' }}
-    env:
-      # CI-HARDENING: cap parallel rustc so a cold spar build cannot OOM the
-      # self-hosted runner (same class as the rivet OOM in verification-gate.yml).
-      CARGO_BUILD_JOBS: "2"
+    # `light`: spar is a prebuilt binary now, so nothing here compiles beyond
+    # one dependency-free rustc invocation.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","light"]') || 'ubuntu-24.04' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install spar v0.18.0 (pinned for reproducible codegen)
+      # PINNED AND CHECKSUMMED: spar 0.49.0, the spar in relay's varve layer
+      # (covalent 2026.11.16). The SHA-256 is the release's own SHA256SUMS.txt
+      # entry, checked against a local download. Codegen output changes between
+      # versions (0.18 -> 0.49 kebab-cased every type and split each thread
+      # export into initialize/compute/finalize), so bump VER, SHA and the
+      # committed WIT together: `spar-wit-check --write`.
+      - name: Install spar 0.49.0 (pinned, checksummed)
         shell: bash
-        # PINNED: spar's WIT codegen output evolves between versions (e.g. the
-        # 0.10 -> 0.18 kebab-case fix), so the WIT-drift check below is only
-        # deterministic against a fixed spar. Bump this tag AND regenerate the
-        # committed WIT together. cargo install is idempotent — it no-ops if
-        # this exact source+tag is already on the runner.
         run: |
-          cargo install --locked \
-            --git https://github.com/pulseengine/spar \
-            --tag v0.18.0 \
-            --bin spar \
-            spar
+          set -euo pipefail
+          VER=0.49.0
+          SHA=6d6c23b85d98a6c7f4ddfba0413ea28d8704cbb6b509c31ca5e0c24aa41a1ab9
+          TGZ="spar-v${VER}-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$TGZ" \
+            "https://github.com/pulseengine/spar/releases/download/v${VER}/${TGZ}"
+          echo "${SHA}  $RUNNER_TEMP/${TGZ}" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/spar"
+          tar -xzf "$RUNNER_TEMP/$TGZ" -C "$RUNNER_TEMP/spar" ./spar
+          "$RUNNER_TEMP/spar/spar" --version
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: "1.100.0"
+
+      - name: Build the checker
+        shell: bash
+        run: rustc --edition 2021 -O scripts/spar-wit-check.rs -o "$RUNNER_TEMP/swc"
 
       - name: Parse all AADL models
         shell: bash
-        run: spar parse spar/*.aadl
+        run: '"$RUNNER_TEMP/spar/spar" parse spar/*.aadl'
 
-      - name: Analyze system roots (zero errors)
+      # Every system root analyzes clean (exit code is the verdict, spar#471),
+      # every generated WIT matches, every .wit is accounted for.
+      - name: Models analyze clean and generate the committed WIT
         shell: bash
-        run: |
-          set -uo pipefail
-          fail=0
-          for root in \
-            "Relay_Transport::SecureTransport.Link" \
-            "Relay_Transport::SecureEndpoint.Channel" \
-            "Falcon_DroneCAN::DroneCanNode.Fmu" \
-            "Falcon_Param::ParamStore.Fmu" \
-            "Falcon_System::Falcon.Quad"; do
-            echo "== spar analyze --root $root =="
-            # The EXIT CODE is the verdict; the ERROR grep is a second opinion.
-            # This used to be `out=$(...) || true` and decide on the grep alone,
-            # which passed whenever spar failed WITHOUT printing the word ERROR.
-            # Measured (2026-10-21): an unreadable or missing .aadl input makes
-            # spar exit 1 and print "Cannot read <path>: No such file or
-            # directory" — no ERROR line — so the gate passed with nothing
-            # analysed. The same happens if `spar/*.aadl` stops matching (the
-            # literal glob is passed through) or the binary is absent. All five
-            # real roots exit 0 with 10-22 WARNINGs each, so honouring the exit
-            # code costs no false failures. `|| rc=$?` rather than letting it
-            # abort, because `shell: bash` runs with -e and every root should
-            # still report.
-            rc=0
-            out=$(spar analyze --root "$root" spar/*.aadl 2>&1) || rc=$?
-            echo "$out"
-            if [ "$rc" -ne 0 ]; then
-              echo "::error::spar analyze exited $rc for $root"
-              fail=1
-            elif echo "$out" | grep -qE "ERROR"; then
-              echo "::error::spar analyze reported errors for $root"
-              fail=1
-            fi
-          done
-          exit $fail
+        run: '"$RUNNER_TEMP/swc" --spar "$RUNNER_TEMP/spar/spar"'
 
-      - name: Generated transport WIT is in sync (no drift)
+      # Gate potency, every run: a WIT hand edit, a model edit, an unlisted
+      # .wit, an ungated system root, a hand-written entry with no
+      # `blocked-by: spar#N` and a list over its ceiling must each fail with
+      # their own message.
+      - name: Planted violations are caught
         shell: bash
-        run: |
-          set -euo pipefail
-          rm -rf generated
-          spar codegen --root Relay_Transport::SecureEndpoint.Channel --format wit spar/*.aadl
-          if ! diff -u wit/relay-transport/secure-channel.wit generated/wit/channel.wit; then
-            echo "::error::wit/relay-transport/secure-channel.wit is stale — regenerate: spar codegen --root Relay_Transport::SecureEndpoint.Channel --format wit spar/*.aadl"
-            rm -rf generated
-            exit 1
-          fi
-          rm -rf generated
-          echo "transport WIT in sync"
-
-      - name: Generated DroneCAN node WIT is in sync (no drift)
-        shell: bash
-        run: |
-          set -euo pipefail
-          rm -rf generated
-          spar codegen --root Falcon_DroneCAN::DroneCanNode.Fmu --format wit spar/*.aadl
-          if ! diff -u wit/dronecan/node.wit generated/wit/node.wit; then
-            echo "::error::wit/dronecan/node.wit is stale — regenerate: spar codegen --root Falcon_DroneCAN::DroneCanNode.Fmu --format wit spar/*.aadl"
-            rm -rf generated
-            exit 1
-          fi
-          rm -rf generated
-          echo "DroneCAN node WIT in sync"
-
-      - name: Generated param service WIT is in sync (no drift)
-        shell: bash
-        run: |
-          set -euo pipefail
-          rm -rf generated
-          spar codegen --root Falcon_Param::ParamStore.Fmu --format wit spar/*.aadl
-          if ! diff -u wit/param/service.wit generated/wit/service.wit; then
-            echo "::error::wit/param/service.wit is stale — regenerate: spar codegen --root Falcon_Param::ParamStore.Fmu --format wit spar/*.aadl"
-            rm -rf generated
-            exit 1
-          fi
-          rm -rf generated
-          echo "param service WIT in sync"
+        run: scripts/spar-wit-plant.sh "$RUNNER_TEMP/swc" "$RUNNER_TEMP/spar/spar"

@@ -11,12 +11,18 @@ is dead — every file maps to a world, a crate, or a generator). Read this befo
    dual-DNA architecture (cFS mission services + PX4 flight control). These are
    the source of truth for their contracts.
 
-2. **spar-GENERATED, drift-gated** — do NOT hand-edit; CI regenerates and diffs
-   them (`.github/workflows/spar.yml`). Each carries a `// Generated from AADL`
-   header:
-   - `dronecan/node.wit` — from `Falcon_DroneCAN::DroneCanNode.Fmu`
-   - `relay-transport/secure-channel.wit` — from `Relay_Transport::SecureEndpoint.Channel`
-   Regenerate: `spar codegen --root <Pkg::Sys.Impl> --format wit spar/*.aadl`.
+2. **spar-GENERATED, drift-gated**: do NOT hand-edit. `spar/wit-codegen.tsv`
+   maps every system root in `spar/*.aadl` to the files its `spar codegen`
+   writes, and CI (`.github/workflows/spar.yml`, `scripts/spar-wit-check.rs`)
+   regenerates them with the pinned spar 0.49.0 and fails on any byte of drift.
+   Each carries a `// Generated from AADL` header. Today: `dronecan/node.wit`,
+   `param/service.wit`, `relay-transport/secure-channel.wit`,
+   `relay-transport/link/{rx,tx}.wit` and `falcon-system/{cascade,comms,estimator}.wit`.
+   Every other `.wit` must be listed in `wit/HANDWRITTEN.txt` with the open spar
+   issue that blocks generating it (`blocked-by: spar#N`), or the check fails.
+   The list has a ceiling and only shrinks.
+   Regenerate: `rustc --edition 2021 -O scripts/spar-wit-check.rs -o swc &&
+   ./swc --spar $(varve which spar | head -1) --write`.
 
 3. **Composition contracts** under `components/` — these describe the *shape a
    world expects* from a component. The **implementation** of each lives in its

@@ -1,0 +1,25 @@
+// Generated from AADL process: Relay_Transport::comms
+package relay-transport:comms;
+
+interface comms-ports {
+    type command-message = list<u8>;
+    type secure-frame = list<u8>;
+
+    app-in: func() -> command-message;
+    set-frame-out: func(val: secure-frame);
+    frame-in: func() -> secure-frame;
+    set-app-out: func(val: command-message);
+}
+
+world comms-world {
+    import comms-ports;
+    export handshake-initialize: func();
+    export handshake-compute: func();
+    export handshake-finalize: func();
+    export seal-initialize: func();
+    export seal-compute: func();
+    export seal-finalize: func();
+    export open-initialize: func();
+    export open-compute: func();
+    export open-finalize: func();
+}
