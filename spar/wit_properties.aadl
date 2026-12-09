@@ -4,7 +4,7 @@ property set Wit is
   -- The subcomponent maps to `option<T>` in WIT rather than a plain field.
   Optional : aadlboolean applies to (data);
   -- WIT package, interface and world names for the generated file.
-  Package : aadlstring applies to (package, system, process, data, subprogram);
+  Package : aadlstring applies to (system, process, data, subprogram);
   Interface : aadlstring applies to (data, subprogram, thread, process);
   -- The WIT identifier when the AADL one cannot be used (an AADL reserved
   -- word such as `mode`).
