@@ -276,20 +276,47 @@ jobs:
       fail-fast: false
       matrix:
         # linux runs on the smithy org pool (resilient to GitHub-hosted runner
-        # incidents); macOS/Windows stay GitHub-hosted (no such runners on
-        # smithy, by design).
+        # incidents) on every event. macOS/Windows are the `test-hosted` job
+        # below.
         include:
           - label: linux
             runner: [self-hosted, linux, x64, rust-cpu]
-          - label: macos
-            runner: macos-latest
-          - label: windows
-            runner: windows-latest
     # Routes fork PRs to GitHub-hosted runners by default (self-hosted matrix
     # entries only). This is NOT a security boundary: a fork PR can edit this
     # file. Isolation is enforced by the org's smithy runner-group policy and
     # fork-PR approval (pulseengine/warte#35).
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository || !contains(matrix.runner, 'self-hosted')) && matrix.runner || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable (branch head 2026-11-15)
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: cargo test
+        run: cargo test --locked --workspace --all-targets
+
+  # macOS and Windows (GitHub-hosted; no such runners on smithy, by design)
+  # run on merge_group and push to main only, not on pull_request: owner
+  # decision relay-macos-queue, 2026-12-09. GitHub-hosted macOS sat queued
+  # 1-2 h org-wide, and a leg cancelled with zero steps failed
+  # required / verdict on #761 and dropped #762 from the queue. Both legs
+  # still gate every merge, because the queue's merge_group run includes them
+  # and required / verdict needs this job. It is skipped on pull_request, so
+  # it is not in never-skip, and "Test (macos)" / "Test (windows)" are not
+  # required contexts. A separate job rather than an event-dependent matrix:
+  # the fork guard reads the runner list literally.
+  test-hosted:
+    name: Test (${{ matrix.label }})
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macos
+            runner: macos-latest
+          - label: windows
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable (branch head 2026-11-15)
@@ -559,7 +586,7 @@ jobs:
   # cancellation, skip of a selected class, or a job missing from needs.
   # Shadow: reported, not required.
   required:
-    needs: [baseline, classify, fmt, workflow-lint, engine-mirrors, clippy, test, falcon-hello-smoke, closed-loop-sim, cascade-split, script-portability]
+    needs: [baseline, classify, fmt, workflow-lint, engine-mirrors, clippy, test, test-hosted, falcon-hello-smoke, closed-loop-sim, cascade-split, script-portability]
     if: always()
     uses: pulseengine/jig/.github/workflows/required.yml@2b7ac68e524c900e86193138750d024198d348a7
     with:
