@@ -56,5 +56,9 @@
  "script-portability": {
   "result": "success",
   "outputs": {}
+ },
+ "test-hosted": {
+  "result": "skipped",
+  "outputs": {}
  }
 }
