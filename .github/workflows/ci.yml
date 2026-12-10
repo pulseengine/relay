@@ -300,11 +300,12 @@ jobs:
   # decision relay-macos-queue, 2026-12-09. GitHub-hosted macOS sat queued
   # 1-2 h org-wide, and a leg cancelled with zero steps failed
   # required / verdict on #761 and dropped #762 from the queue. Both legs
-  # still gate every merge, because the queue's merge_group run includes them
-  # and required / verdict needs this job. It is skipped on pull_request, so
-  # it is not in never-skip, and "Test (macos)" / "Test (windows)" are not
-  # required contexts. A separate job rather than an event-dependent matrix:
-  # the fork guard reads the runner list literally.
+  # still gate every merge: the queue's merge_group run includes them, and
+  # required / verdict delegates this job to test-hosted-verdict below, which
+  # is never-skip. jig only accepts a skip whose if: names a classifier class,
+  # so an event-gated skip needs that aggregator. "Test (macos)" /
+  # "Test (windows)" are not required contexts. A separate job rather than an
+  # event-dependent matrix: the fork guard reads the runner list literally.
   test-hosted:
     name: Test (${{ matrix.label }})
     if: github.event_name != 'pull_request'
@@ -325,6 +326,25 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: cargo test
         run: cargo test --locked --workspace --all-targets
+
+  # Judges test-hosted for required / verdict (jig REQ-015 delegation): on
+  # pull_request the only accepted result is skipped; on every other event
+  # only success. Fails closed on anything else, including cancelled.
+  test-hosted-verdict:
+    name: Test (hosted) verdict
+    needs: [test-hosted]
+    if: always()
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","light"]') || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    steps:
+      - name: Check the hosted Test legs' result for this event
+        env:
+          EVENT: ${{ github.event_name }}
+          RESULT: ${{ needs.test-hosted.result }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then want=skipped; else want=success; fi
+          echo "event $EVENT: test-hosted result '$RESULT', expected '$want'"
+          [ "$RESULT" = "$want" ]
 
   falcon-hello-smoke:
     name: falcon-hello end-to-end demo
@@ -586,9 +606,10 @@ jobs:
   # cancellation, skip of a selected class, or a job missing from needs.
   # Shadow: reported, not required.
   required:
-    needs: [baseline, classify, fmt, workflow-lint, engine-mirrors, clippy, test, test-hosted, falcon-hello-smoke, closed-loop-sim, cascade-split, script-portability]
+    needs: [baseline, classify, fmt, workflow-lint, engine-mirrors, clippy, test, test-hosted, test-hosted-verdict, falcon-hello-smoke, closed-loop-sim, cascade-split, script-portability]
     if: always()
     uses: pulseengine/jig/.github/workflows/required.yml@2b7ac68e524c900e86193138750d024198d348a7
     with:
       needs-json: ${{ toJSON(needs) }}
-      never-skip: "fmt workflow-lint engine-mirrors clippy test falcon-hello-smoke closed-loop-sim cascade-split script-portability"
+      never-skip: "fmt workflow-lint engine-mirrors clippy test test-hosted-verdict falcon-hello-smoke closed-loop-sim cascade-split script-portability"
+      delegated: "test-hosted=test-hosted-verdict"

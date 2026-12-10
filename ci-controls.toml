@@ -28,6 +28,6 @@ stderr_or_stdout_matches = 'zz-planted\.yml'
 [[control]]
 id = "verdict-sees-failure"
 check = "aggregator: required / verdict"
-run = 'sh ci-controls/jig.sh verdict --needs ci-controls/fixtures/needs.json --workflow .github/workflows/ci.yml --never-skip "fmt workflow-lint engine-mirrors clippy test falcon-hello-smoke closed-loop-sim cascade-split script-portability"'
+run = 'sh ci-controls/jig.sh verdict --needs ci-controls/fixtures/needs.json --workflow .github/workflows/ci.yml --never-skip "fmt workflow-lint engine-mirrors clippy test test-hosted-verdict falcon-hello-smoke closed-loop-sim cascade-split script-portability" --delegated test-hosted=test-hosted-verdict'
 plant = "ci-controls/verdict-sees-failure"
 stderr_or_stdout_matches = 'job .clippy. result is failure'

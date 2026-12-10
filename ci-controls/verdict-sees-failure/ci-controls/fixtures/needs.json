@@ -60,5 +60,9 @@
  "test-hosted": {
   "result": "skipped",
   "outputs": {}
+ },
+ "test-hosted-verdict": {
+  "result": "success",
+  "outputs": {}
  }
 }
