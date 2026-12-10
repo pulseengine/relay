@@ -34,7 +34,7 @@ artifacts:
          relay-ds, relay-mavlink global_position_int, etc.).
 
       2. CI integration — `.github/workflows/coverage.yml`:
-           - Triggers on every push to main + every PR.
+           - Triggers nightly on main (schedule) and on manual dispatch; every push and PR until 2026-12-10 (rust-cpu-capacity).
            - Installs llvm-tools-preview + cargo-llvm-cov.
            - Runs `cargo llvm-cov --workspace --lcov --output-path
              coverage.lcov` AND `--summary-only` so both the
