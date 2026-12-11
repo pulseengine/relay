@@ -232,9 +232,12 @@ fn cross_channel_isolation() {
 #[kani::proof]
 #[kani::unwind(41)]
 fn channel_binding_shared_key() {
+    // Every distinct pair, without kani::assume (the assume ledger only
+    // shrinks): ch_b = ch_a + d (mod 256) for a non-zero d reaches every
+    // ch_b != ch_a.
     let ch_a: u8 = kani::any();
-    let ch_b: u8 = kani::any();
-    kani::assume(ch_a != ch_b);
+    let d: core::num::NonZeroU8 = kani::any();
+    let ch_b = ch_a.wrapping_add(d.get());
     let key = [7u8; 16];
     let mut a = SecurityChannel::new(0x5EC0, ch_a, key);
     let mut b = SecurityChannel::new(0x5EC0, ch_b, key);
