@@ -1,0 +1,97 @@
+name: macOS
+
+# cargo test on GitHub-hosted macOS, OUTSIDE every gate (owner decision
+# macos-off-gate, 2026-12-10). Hosted macOS sat queued 1-2 h org-wide, and a
+# leg cancelled with zero steps dropped #762 from the merge queue, so macOS
+# is required nowhere and runs on neither pull_request nor merge_group. Linux
+# (ci.yml, self-hosted) stays the gate; Windows stays in ci.yml's merge_group
+# run. A red result or a runner no-show (cancelled, no steps) comments on one
+# rolling issue instead of blocking anything; the same pattern as
+# fleet-status.yml.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 02:51 UTC, inside the 00-09 UTC off-peak window and clear of the other
+    # crons (coverage 00:07, verification-gate 01:43, soak 03:17).
+    - cron: '51 2 * * *'
+  workflow_dispatch:
+
+# One run per ref at a time and never cancel one on main: a newer push waits
+# instead, so each main commit that gets a runner gets a verdict.
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  test-macos:
+    name: Test (macos)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable (branch head 2026-11-15)
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: cargo test
+        run: cargo test --locked --workspace --all-targets
+
+  # Runs when Test (macos) did not succeed: failure, cancelled (including a
+  # runner no-show or the 90-min cap) or any other non-success result.
+  report:
+    name: Report a macOS failure or no-show
+    needs: [test-macos]
+    if: always() && needs.test-macos.result != 'success'
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","light"]') || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      # The light boxes ship no gh (#436); install the pinned, checksummed one.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+
+      - uses: ./.github/actions/setup-gh
+
+      - name: Open or update the rolling macOS issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RESULT: ${{ needs.test-macos.result }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Steps the macOS job actually ran: 0 means it never got a runner.
+          steps=$(gh api "/repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "Test (macos)") | .steps // [] | length] | first // 0')
+          if [ "$RESULT" = cancelled ] && [ "$steps" = 0 ]; then
+            kind="runner no-show (cancelled before any step ran)"
+          else
+            kind="result: $RESULT ($steps steps ran)"
+          fi
+          TITLE="macOS test leg: failure or runner no-show on main"
+          body=$(printf 'Test (macos) did not pass. %s\n\nCommit: %s\nEvent: %s\nRun: %s\n\nmacOS is outside every gate (owner decision macos-off-gate, 2026-12-10), so nothing was blocked. A no-show is the hosted queue, not the code; a failure is a real macOS regression to fix on main.\n' "$kind" "$SHA" "$EVENT" "$RUN_URL")
+          echo "$body"
+          # One rolling issue, not one per run: comment while it is open.
+          existing=$(gh issue list --repo "$REPO" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --label ci --body "$body" || \
+              gh issue create --repo "$REPO" --title "$TITLE" --body "$body"
+          fi

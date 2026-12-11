@@ -71,7 +71,7 @@ enum Trigger {
 }
 
 const TRACKS: &[Track] = &[
-    Track { workflow: "ci.yml", name: "Tests ×3, Clippy, Format", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
+    Track { workflow: "ci.yml", name: "Tests (linux, windows), Clippy, Format", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
     Track { workflow: "kani.yml", name: "Kani bounded model checking", trigger: Trigger::EveryMainCommit, probe: Probe::JobPrefix("Kani (") },
     Track { workflow: "verus.yml", name: "Verus SMT proofs", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
     Track { workflow: "lean.yml", name: "Lean proofs", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
@@ -88,6 +88,9 @@ const TRACKS: &[Track] = &[
         // The sweep step, skipped on a FAST-PASS. verification-gate.yml carries
         // a comment at that step saying this tool reads its name.
         probe: Probe::Step { job: "Verification gate (rivet-driven)", step: "Run falcon verification gate" } },
+    // Push to main + nightly, outside every gate (macos-off-gate, 2026-12-10):
+    // a hosted no-show leaves a commit without a run, and the notes say so.
+    Track { workflow: "macos.yml", name: "Tests (macos), not a gate", trigger: Trigger::EveryMainCommit, probe: Probe::JobPrefix("Test (macos)") },
     Track { workflow: "soak.yml", name: "Nightly endurance soak", trigger: Trigger::Scheduled, probe: Probe::AnyJob },
 ];
 
