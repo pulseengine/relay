@@ -221,3 +221,31 @@ fn cross_channel_isolation() {
         Err(crate::frame::VerifyError::UnknownSpi)
     ));
 }
+
+/// SEC-K16 — channel binding under a SHARED SPI and key: a frame wrapped on
+/// one channel NEVER verifies on a channel with a different channel id, for ALL
+/// distinct channel-id pairs, even though SPI and key are equal (a consumer
+/// that derives one session key for several channels). SEC-K15 alone did not
+/// cover this: it varies only the SPI. Symbolic channel ids drive it; SPI, key
+/// and payload are concrete (the rejection precedes the MAC and depends only on
+/// channel-id distinctness).
+#[kani::proof]
+#[kani::unwind(41)]
+fn channel_binding_shared_key() {
+    // Every distinct pair, without kani::assume (the assume ledger only
+    // shrinks): ch_b = ch_a + d (mod 256) for a non-zero d reaches every
+    // ch_b != ch_a.
+    let ch_a: u8 = kani::any();
+    let d: core::num::NonZeroU8 = kani::any();
+    let ch_b = ch_a.wrapping_add(d.get());
+    let key = [7u8; 16];
+    let mut a = SecurityChannel::new(0x5EC0, ch_a, key);
+    let mut b = SecurityChannel::new(0x5EC0, ch_b, key);
+    let payload = [0xABu8; 4];
+    let mut frame = [0u8; MIN_FRAME_LEN + 4];
+    let n = a.wrap(&payload, &mut frame).unwrap();
+    assert!(matches!(
+        b.verify(&frame[..n]),
+        Err(crate::frame::VerifyError::WrongChannel)
+    ));
+}
