@@ -1,8 +1,7 @@
 name: Coverage
 
-# Run cargo-llvm-cov on every push/PR. The workspace LCOV report +
-# the human summary are uploaded as artifacts so the percentage is
-# auditable per-commit.
+# Run cargo-llvm-cov nightly on main. The workspace LCOV report + the human
+# summary are uploaded as artifacts so the percentage is auditable per run.
 #
 # Security note: this workflow does NOT interpolate any github.event.*
 # inputs into run: blocks — every `run:` calls fixed cargo commands
@@ -13,25 +12,20 @@ name: Coverage
 # coverage evidence the verified-engine pattern emits per build.
 
 on:
-  push:
-    branches: [main]
-  # PR runs are path-filtered (CI diet): coverage is a Rust-source concern, so
-  # skip it on PRs that touch no code (docs, artifacts, wit). NON-REQUIRED
-  # check, so a skip never blocks a merge. The push:main trigger above stays
-  # UNFILTERED — every main commit still produces the DO-178C/EN-50128 coverage
-  # evidence record (the backstop).
-  pull_request:
-    paths:
-      - 'crates/**'
-      - 'wasm/**'
-      - 'embedded/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - '.github/workflows/coverage.yml'
+  # NIGHTLY ONLY (owner decision rust-cpu-capacity, 2026-12-10). rust-cpu
+  # runners hit a p90 wait of 163 min at weekday peaks, and this job was
+  # 477 rust-cpu min/week (49 min median). pull_request and push to main are
+  # removed; the run is advisory and NON-REQUIRED. The coverage evidence
+  # record is now one run per night on main's tip, not one per commit.
+  # Inside the 00-09 UTC off-peak window, clear of the other crons
+  # (verification-gate 01:43, soak 03:17, lockfiles 05:17).
+  schedule:
+    - cron: '7 0 * * *'
+  workflow_dispatch:
 
-# PRs and non-main branch pushes: cancel superseded runs.
-# Main pushes: never cancel — coverage artifact is the DO-178C/EN-50128
-# evidence record for that commit; a cancelled run leaves a gap.
+# Never cancel a run on main: the coverage artifact is the DO-178C/EN-50128
+# evidence record for that run; a cancelled run leaves a gap. A manual
+# dispatch on another branch cancels its own superseded run.
 concurrency:
   group: coverage-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}

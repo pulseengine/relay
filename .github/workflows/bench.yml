@@ -2,7 +2,7 @@ name: Bench
 
 # Per-engine throughput benchmarks (#8). Runs the criterion suite for the five
 # core flight engines (LC/SCH/SC/HS/CFDP) so a performance regression toward the
-# Lean-proven WCET budget surfaces in review. This is a SMOKE gate — it compiles
+# Lean-proven WCET budget surfaces in the nightly run. This is a SMOKE gate — it compiles
 # and runs every bench (catching breakage + catastrophic regressions); the
 # numbers are advisory (absolute time is hardware-specific). A tight per-runner
 # SLA gate needs persisted baseline history — tracked as a follow-up on #8.
@@ -10,12 +10,12 @@ name: Bench
 # Evidence: FV-FALCON-PERF-001 — ISO 26262-6 Table 10 row 1e / DO-178C A-6.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "crates/**"
-      - "benches/**"
-      - ".github/workflows/bench.yml"
+  # NIGHTLY ONLY (owner decision rust-cpu-capacity, 2026-12-10): pull_request
+  # is removed to free rust-cpu runners at weekday peaks. Advisory and
+  # NON-REQUIRED; a regression now surfaces on the next night's run on main,
+  # not in review. Dispatch it on a branch for numbers before merging.
+  schedule:
+    - cron: '29 4 * * *'
   workflow_dispatch:
 
 concurrency:

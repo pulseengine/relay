@@ -78,7 +78,7 @@ const TRACKS: &[Track] = &[
     Track { workflow: "rocq.yml", name: "Rocq / Gappa proofs", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
     Track { workflow: "gazebo.yml", name: "Gazebo SITL (native + wasm)", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
     Track { workflow: "bazel.yml", name: "Bazel build", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
-    Track { workflow: "coverage.yml", name: "Coverage", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
+    Track { workflow: "coverage.yml", name: "Coverage (nightly)", trigger: Trigger::Scheduled, probe: Probe::AnyJob },
     Track { workflow: "spar.yml", name: "spar AADL analysis + WIT drift", trigger: Trigger::EveryMainCommit, probe: Probe::AnyJob },
     // NOT PullRequestOnly since #410 gave this workflow `schedule: 43 1 * * *`,
     // a nightly backstop on main whose first scheduled run swept 207 artifacts.
