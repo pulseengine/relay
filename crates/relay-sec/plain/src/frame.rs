@@ -2,14 +2,16 @@
 //!
 //! Frame layout: `SecurityHeader(11) ‖ payload ‖ Ascon-tag(16)`.
 //!
-//! A [`SecurityChannel`] holds ONE channel's security association — a distinct
-//! SPI and key. Because the key is per channel, a frame recorded on one channel
-//! (radio) cannot be replayed on another (cellular): the MAC check fails under
-//! the wrong key. The replay window is keyed by the authenticated channel, never
-//! the physical arrival link.
+//! A [`SecurityChannel`] holds ONE channel's security association: an SPI, a
+//! channel id and a key. A frame recorded on one channel (radio) cannot be
+//! replayed on another (cellular): `verify` rejects a header whose SPI or
+//! channel id is not this channel's, and the MAC covers the header, so neither
+//! can be rewritten. This holds even when a consumer gives several channels the
+//! same SPI and key. The replay window is keyed by the authenticated channel,
+//! never the physical arrival link.
 //!
 //! `verify` is the **authenticate-before-parse** crux: parse the fixed header
-//! (the only pre-auth step) → confirm the SPI is ours → recompute and
+//! (the only pre-auth step) → confirm the SPI and channel id are ours → recompute and
 //! constant-time-compare the Ascon tag → and ONLY THEN judge freshness on the
 //! AUTHENTICATED counter. The payload is returned only after all of that, so a
 //! spoofed or replayed frame never reaches the downstream (post-auth) command
@@ -18,7 +20,8 @@
 //!
 //! Verified: Kani SEC-K10 verify is total (no panic) on arbitrary bytes;
 //! SEC-K11 / proptest a wrapped frame verifies and returns its payload;
-//! tampered tag → BadMac, wrong SPI → UnknownSpi, replay → Replay.
+//! tampered tag → BadMac, wrong SPI → UnknownSpi, other channel id (same SPI
+//! and key) → WrongChannel, replay → Replay.
 
 use crate::ascon::{self, KEY_LEN, TAG_LEN};
 use crate::header::{SEC_HEADER_LEN, SecurityHeader};
@@ -35,6 +38,10 @@ pub enum VerifyError {
     TooShort,
     /// The SPI does not match this channel's association.
     UnknownSpi,
+    /// The header's channel id is not this channel's. Checked even when two
+    /// channels share an SPI and key, so a frame sealed for one channel never
+    /// verifies on another.
+    WrongChannel,
     /// The Ascon tag did not authenticate (tampered / forged / wrong key).
     BadMac,
     /// Already-seen counter (within the replay window).
@@ -153,6 +160,9 @@ impl SecurityChannel {
         if hdr.spi != self.spi {
             return Err(VerifyError::UnknownSpi);
         }
+        if hdr.channel_id != self.channel_id {
+            return Err(VerifyError::WrongChannel);
+        }
         let body_end = frame.len() - TAG_LEN;
         let body = &frame[SEC_HEADER_LEN..body_end]; // payload (MacOnly) or ciphertext (Aead)
         if out.len() < body.len() {
@@ -205,6 +215,11 @@ impl SecurityChannel {
         // 3. per-channel key — a wrong SPI is not for us (defends cross-link too)
         if hdr.spi != self.spi {
             return Err(VerifyError::UnknownSpi);
+        }
+        // 3b. the channel id is authenticated (header is in the MAC input) but
+        // must also be OURS: two channels may share SPI and key.
+        if hdr.channel_id != self.channel_id {
+            return Err(VerifyError::WrongChannel);
         }
         let body_end = frame.len() - TAG_LEN; // >= SEC_HEADER_LEN by step 2
         let ad = &frame[..body_end]; // header ‖ payload
@@ -281,6 +296,35 @@ mod tests {
         let mut buf = [0u8; 64];
         let n = tx.wrap(b"x", &mut buf).unwrap();
         assert_eq!(rx.verify(&buf[..n]), Err(VerifyError::UnknownSpi));
+    }
+
+    /// Two channels that share SPI AND key (a consumer deriving one session key
+    /// for several channels) must still not accept each other's frames: the
+    /// channel id is authenticated in the header, so verify must compare it.
+    /// Covers verify and verify_into, in both confidentiality modes.
+    #[test]
+    fn same_spi_and_key_other_channel_is_rejected() {
+        let key = [0x42u8; KEY_LEN];
+        for mode in [Confidentiality::MacOnly, Confidentiality::Aead] {
+            let mut tx = SecurityChannel::with_confidentiality(0xABCD, 1, key, mode);
+            let mut rx = SecurityChannel::with_confidentiality(0xABCD, 2, key, mode);
+            let mut buf = [0u8; 64];
+            let n = tx.wrap(b"ARM 0", &mut buf).unwrap();
+            let mut out = [0u8; 64];
+            assert_eq!(
+                rx.verify_into(&buf[..n], &mut out),
+                Err(VerifyError::WrongChannel),
+                "{mode:?}"
+            );
+            if mode == Confidentiality::MacOnly {
+                assert_eq!(rx.verify(&buf[..n]), Err(VerifyError::WrongChannel));
+            }
+            // A rejected frame must not touch the receiver's replay window:
+            // its own channel's counter 1 is still fresh afterwards.
+            let mut own = SecurityChannel::with_confidentiality(0xABCD, 2, key, mode);
+            let n2 = own.wrap(b"ARM 0", &mut buf).unwrap();
+            assert_eq!(rx.verify_into(&buf[..n2], &mut out), Ok(5), "{mode:?}");
+        }
     }
 
     /// Transport-agnostic E2E (#176): relay-sec wraps/verifies OPAQUE bytes —
