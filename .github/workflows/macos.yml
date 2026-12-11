@@ -77,6 +77,13 @@ jobs:
         run: |
           set -euo pipefail
           # Steps the macOS job actually ran: 0 means it never got a runner.
+          # UNTESTED: the 0-steps "runner no-show" branch has never run. The
+          # planted test (runs 48812071520 and 48812149526, issue #766) proved
+          # setup-gh and both the create and comment paths, but both cancels
+          # landed after a hosted runner took the job, so they read "1 steps ran".
+          # A queued job here is cancelled only by hand (cancel-in-progress is
+          # false), so a real no-show is a long queue, not a cancel. warte
+          # reports macOS jobs queued too long, fleet-wide; this job does not.
           steps=$(gh api "/repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" \
             --jq '[.jobs[] | select(.name == "Test (macos)") | .steps // [] | length] | first // 0')
           if [ "$RESULT" = cancelled ] && [ "$steps" = 0 ]; then
