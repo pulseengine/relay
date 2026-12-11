@@ -1,7 +1,7 @@
 name: CI
 
 # Standard cargo CI for the relay workspace. fmt + clippy + test
-# across linux/macos/windows. Bazel verus jobs follow in v0.2 when
+# on linux and windows (macOS: macos.yml). Bazel verus jobs follow in v0.2 when
 # the falcon crates get Verus annotations.
 #
 # Runner labels start on github-hosted; flip to pulseengine
@@ -276,8 +276,8 @@ jobs:
       fail-fast: false
       matrix:
         # linux runs on the smithy org pool (resilient to GitHub-hosted runner
-        # incidents) on every event. macOS/Windows are the `test-hosted` job
-        # below.
+        # incidents) on every event. Windows is the `test-hosted` job below;
+        # macOS is macos.yml (push to main, nightly, dispatch; not a gate).
         include:
           - label: linux
             runner: [self-hosted, linux, x64, rust-cpu]
@@ -295,17 +295,18 @@ jobs:
       - name: cargo test
         run: cargo test --locked --workspace --all-targets
 
-  # macOS and Windows (GitHub-hosted; no such runners on smithy, by design)
-  # run on merge_group and push to main only, not on pull_request: owner
-  # decision relay-macos-queue, 2026-12-09. GitHub-hosted macOS sat queued
-  # 1-2 h org-wide, and a leg cancelled with zero steps failed
-  # required / verdict on #761 and dropped #762 from the queue. Both legs
-  # still gate every merge: the queue's merge_group run includes them, and
-  # required / verdict delegates this job to test-hosted-verdict below, which
-  # is never-skip. jig only accepts a skip whose if: names a classifier class,
-  # so an event-gated skip needs that aggregator. "Test (macos)" /
-  # "Test (windows)" are not required contexts. A separate job rather than an
-  # event-dependent matrix: the fork guard reads the runner list literally.
+  # Windows (GitHub-hosted; no such runners on smithy, by design) runs on
+  # merge_group and push to main only, not on pull_request: owner decision
+  # relay-macos-queue, 2026-12-09. It still gates every merge: the queue's
+  # merge_group run includes it, and required / verdict delegates this job to
+  # test-hosted-verdict below, which is never-skip. jig only accepts a skip
+  # whose if: names a classifier class, so an event-gated skip needs that
+  # aggregator. "Test (windows)" is not a required context. A separate job
+  # rather than an event-dependent matrix: the fork guard reads the runner
+  # list literally. macOS left this job under owner decision macos-off-gate
+  # (2026-12-10): GitHub-hosted macOS sat queued 1-2 h org-wide and a no-show
+  # leg dropped #762 from the queue, so it runs in macos.yml, outside every
+  # gate, and a failure or no-show opens an issue instead.
   test-hosted:
     name: Test (${{ matrix.label }})
     if: github.event_name != 'pull_request'
@@ -313,8 +314,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: macos
-            runner: macos-latest
           - label: windows
             runner: windows-latest
     runs-on: ${{ matrix.runner }}
