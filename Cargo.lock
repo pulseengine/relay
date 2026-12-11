@@ -970,9 +970,6 @@ dependencies = [
 [[package]]
 name = "relay-ccsds"
 version = "0.1.0"
-dependencies = [
- "wit-bindgen 0.63.0",
-]
 
 [[package]]
 name = "relay-cfdp"
