@@ -13,7 +13,6 @@ path = "plain/src/lib.rs"
 crate-type = ["rlib"]
 
 [dependencies]
-wit-bindgen = { workspace = true, default-features = false }
 
 [lints]
 workspace = true

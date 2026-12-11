@@ -74,3 +74,31 @@ artifacts:
     links:
       - type: derives-from
         target: SYSREQ-CCSDS-001
+
+  - id: SWREQ-CCSDS-P05
+    type: sw-req
+    title: "CCSDS-P05: Space-packet segmentation and reassembly helper (candidate)"
+    status: draft
+    description: >
+      Candidate, not scheduled (owner 2026-12-11: "not now", candidate for
+      falcon-v1.145.0 or later, no seam issue). relay-ccsds shall offer a
+      segmenter that splits a payload larger than one space packet into a
+      sequence of packets with sequence flags 01 (first), 00 (continuation)
+      and 10 (last), and a reassembler that rebuilds the payload from such a
+      sequence for one APID. Today relay-ccsds encodes and decodes the
+      sequence_flags field but emits only 11 (unsegmented) and has no
+      segmenter or reassembler. Asked for by a consumer building a transport
+      on relay-sec and relay-ccsds. Open questions for when it is scheduled:
+      the maximum segment size, the reassembly buffer bound, and who owns
+      the reassembly timeout (relay or the consumer).
+    tags: [ccsds, segmentation, candidate, v1.145-candidate]
+    fields:
+      req-type: functional
+      priority: could
+      verification-criteria: >
+        To be set when scheduled. At minimum: Kani, for all payload lengths
+        up to a bound, reassemble(segment(p)) == p; out-of-order, missing or
+        duplicated segments are rejected with a typed error, never a panic.
+    links:
+      - type: derives-from
+        target: SYSREQ-CCSDS-001
