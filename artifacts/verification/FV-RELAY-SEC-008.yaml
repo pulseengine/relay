@@ -1,0 +1,32 @@
+artifacts:
+  - id: FV-RELAY-SEC-008
+    type: sw-verification
+    title: "Falsification tests for the post-quantum session path: downgrade, component substitution, device budget (planned)"
+    status: draft
+    description: >
+      Planned verification for SEC-P10..P12. Each test states the
+      observation that would show the design wrong.
+
+      (1) Downgrade (SEC-P10). A v2 Hello offering kex 0x02 (X25519MLKEM768)
+      rewritten in transit to 0x01 (X25519). The design is wrong if either
+      side reaches Established.
+
+      (2) Component-secret substitution (SEC-P11). Zero either the X25519 or
+      the ML-KEM secret on one side; the design is wrong if keys still match.
+
+      (3) Device budget (SEC-P12). Peak stack and cycles for ML-KEM-768
+      encaps/decaps and ML-DSA-65 verify on STM32G0, recorded here; the
+      claim "an M0+ can run the v2 handshake" is wrong if they exceed the
+      device's RAM or the handshake time budget.
+
+      Nothing here is built; the tests land with the code.
+    tags: [verification, relay-sec, post-quantum, falsification, candidate]
+    fields:
+      method: automated-test
+    links:
+      - type: verifies
+        target: SWREQ-SEC-P10
+      - type: verifies
+        target: SWREQ-SEC-P11
+      - type: verifies
+        target: SWREQ-SEC-P12

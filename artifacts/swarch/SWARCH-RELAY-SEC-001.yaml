@@ -43,9 +43,12 @@ artifacts:
       ## Two-tier crypto (cold establishment / hot per-frame)
 
       - Session establishment (COLD path): an EPHEMERAL X25519 ECDH gives the
-        shared secret, AUTHENTICATED by an Ed25519 signature via sigil
-        (signed-DH / Noise-IK shape). Ed25519 SIGNS the exchange; it does not by
-        itself establish a key — X25519 does the agreement. Ephemeral per
+        shared secret, authenticated by the per-channel key k_id (NNpsk2-style,
+        SEC-P06; k_id bound into key derivation and 256 bit since v1.1,
+        SEC-P09). Signatures (Ed25519 or ML-DSA-65 via sigil) are designed to
+        sit IN ADDITION to k_id and are not built (SWDD-SEC-AGILITY-001, SEC-P12);
+        the post-quantum path (hybrid X25519MLKEM768, algorithm ids) is
+        designed in SWDD-SEC-AGILITY-001 and not built. Ephemeral per
         flight/enrollment => FORWARD SECRECY: a leaked long-term key does not
         expose past flights or past wohl occupancy streams. sigil also handles
         rotation and offline attestation.
@@ -147,7 +150,7 @@ artifacts:
         aead: "Ascon-AEAD128 (NIST SP 800-232) — table-free, constant-time on M0+/M4/RV32"
         mac-floor: "Ascon-AEAD128, empty plaintext (tag over frame-as-AD)"
         key-agreement: "ephemeral X25519 ECDH (forward secrecy)"
-        authentication: "Ed25519 via sigil (signs the X25519 exchange; rotation; offline attest)"
+        authentication: "per-channel key k_id (NNpsk2-style, SEC-P06/P09); signatures via sigil designed in addition, not built (SWDD-SEC-AGILITY-001)"
       build-status:
         done: "ReplayWindow (SEC-K01..K04); Ascon-AEAD128 + mac + seal (NIST KATs; SEC-K05/K06); Security-Header parser F1 (SEC-K07..K09); SecurityChannel wrap/verify F2/F3 — authenticate-before-parse (SEC-K10 total + proptest round-trip)"
         planned: "relay-ci/relay-to call-site wiring (app-layer composition); X25519+Ed25519/sigil session keys with rekey-on-reboot; AEAD-upgrade profiles"
