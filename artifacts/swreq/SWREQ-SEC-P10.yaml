@@ -1,0 +1,92 @@
+artifacts:
+  - id: SWREQ-SEC-P10
+    type: sw-req
+    title: "SEC-P10: session establishment v2 names its algorithms, carries variable-length keys and signatures, and binds both into the transcript (candidate)"
+    status: draft
+    description: >
+      Session establishment v2 shall carry a key-exchange algorithm id and a
+      signature algorithm id in Hello and Response, carry every public share,
+      ciphertext, public key and signature length-prefixed rather than as a
+      fixed-size array, and put both algorithm ids and every length into the
+      transcript that the handshake MACs, the KDF and the key confirmation
+      cover. A responder shall reject an algorithm id it does not hold, and
+      shall reject an id below the channel's configured minimum (no silent
+      fallback). v1 (fixed 32-byte X25519 shares, no ids) is not extended in
+      place; v2 is a new PROTO.
+
+      Algorithm-id registry (initial): kex 0x01 X25519, 0x02
+      X25519MLKEM768 (hybrid); sig 0x00 none (PSK only), 0x01 Ed25519, 0x02
+      ML-DSA-65. Candidate: no release assigned.
+    tags: [relay-sec, crypto-agility, handshake, v2, downgrade, candidate]
+    fields:
+      req-type: safety
+      priority: should
+      verification-criteria: >
+        Falsification: a v2 handshake whose kex id is rewritten in transit
+        from 0x02 (hybrid) to 0x01 (X25519-only) completes on either side. It
+        must fail at the responder's minimum check or at the MAC over the
+        transcript. Also: an unknown id is rejected; a length prefix larger
+        than the buffer is rejected without a panic (Kani totality, as
+        SEC-K07..K10 for the header).
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001
+  - id: SWREQ-SEC-P11
+    type: sw-req
+    title: "SEC-P11: v2 key exchange is hybrid X25519MLKEM768 (candidate)"
+    status: draft
+    description: >
+      The v2 key exchange shall be hybrid X25519MLKEM768: an X25519
+      ephemeral share and an ML-KEM-768 (FIPS 203) encapsulation, both
+      secrets fed to the KDF with k_id (SEC-P09, the v1.1 hardening) and the transcript, so the
+      session key holds if either X25519 or ML-KEM-768 holds. Wire sizes:
+      initiator share 1216 bytes (32 + ML-KEM-768 encapsulation key 1184),
+      responder share 1120 bytes (32 + ciphertext 1088). The session key then
+      holds against an attacker who can break X25519 alone. Candidate: no release assigned.
+    tags: [relay-sec, ml-kem, hybrid, post-quantum, handshake, v2, candidate]
+    fields:
+      req-type: safety
+      priority: should
+      verification-criteria: >
+        ML-KEM-768 byte-exact against the FIPS 203 / ACVP vectors; hybrid
+        round-trip agrees on keys; falsification: replacing either component
+        secret with zero (or with the attacker's choice) on one side still
+        yields matching keys — it must not.
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001
+  - id: SWREQ-SEC-P12
+    type: sw-req
+    title: "SEC-P12: handshake signatures in addition to the PSK, sized for ML-DSA-65 (candidate)"
+    status: draft
+    description: >
+      v2 shall let each side sign its handshake transcript, in addition to
+      the k_id MAC (the PSK stays), with the signature algorithm named per
+      SEC-P10. Messages shall be sized for ML-DSA-65 (FIPS 204): 3309-byte
+      signature, 1952-byte public key. Public keys are provisioned at
+      enrolment (via sigil), not sent in the handshake.
+
+      Sizing against relay's own limits: relay-ccsds MAX_PACKET_SIZE is 4096
+      bytes; less the 6-byte primary header and relay-sec's 27 bytes (11
+      header + 16 tag) leaves 4063 bytes of payload. A signed hybrid Hello
+      (1216 share + 3309 signature + ids, epoch, lengths) exceeds that, so a
+      signed handshake message is either split into a share message and a
+      signature message, or carried by space-packet segmentation
+      (SWREQ-CCSDS-P05). A device that cannot verify ML-DSA-65 within its
+      RAM and time budget uses sig id 0x00 (PSK only) or 0x01 and says so in
+      its configuration; the budget is measured on target (STM32G0, M0+), not
+      assumed. Candidate: no release assigned.
+    tags: [relay-sec, ml-dsa, signatures, sigil, frame-sizing, v2, candidate]
+    fields:
+      req-type: safety
+      priority: could
+      verification-criteria: >
+        ML-DSA-65 verify byte-exact against FIPS 204 / ACVP vectors; a signed
+        handshake round-trips across the chosen split or segmentation;
+        falsification: a handshake whose signature is valid for a different
+        transcript (other epoch or share) completes — it must not. Measured:
+        ML-DSA-65 verify peak stack and cycles on STM32G0 recorded in the
+        verification artifact.
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001

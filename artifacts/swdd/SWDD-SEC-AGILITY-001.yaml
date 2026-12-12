@@ -1,0 +1,102 @@
+artifacts:
+  - id: SWDD-SEC-AGILITY-001
+    type: sw-detail-design
+    title: "relay-sec session establishment: crypto agility and the post-quantum path (design, candidate)"
+    status: draft
+    description: >
+      Design for making relay-sec's session establishment crypto-agile and
+      post-quantum ready. Requirements: SEC-P10
+      (algorithm ids, length prefixes, transcript binding), SEC-P11 (hybrid
+      X25519MLKEM768), SEC-P12 (signatures sized for ML-DSA-65).
+
+      ## Where the handshake stands
+
+      Built: a 3-message NNpsk2-style handshake, ephemeral X25519,
+      authenticated by a per-channel key k_id (SEC-P06), hardened in v1.1
+      (SEC-P09: k_id bound into key derivation, 256 bit). Fixed 32-byte
+      shares in fixed-size structs; no algorithm id on the wire; the protocol
+      string sits in the MAC transcripts only. Not built: the Ed25519/sigil
+      signature path that SWARCH-RELAY-SEC-001 describes. Serialisation of
+      Hello/Response is the caller's; relay-sec exposes the structs.
+
+      ## Agility model (v2)
+
+      - Algorithm ids, one byte each for kex and sig, from a registry in
+        relay-sec (SEC-P10). The responder holds a per-channel minimum and
+        rejects anything below it; there is no negotiation down.
+      - Every variable-size field is length-prefixed (u16) and bounded by a
+        compile-time capacity, so the parser stays no_alloc and total.
+      - The ids and lengths go into the transcript that the k_id MACs, the
+        signatures, the KDF and the confirmation cover. Rewriting an id in
+        transit therefore fails a MAC rather than producing a weaker
+        session. This is the downgrade property FV-RELAY-SEC-008 falsifies.
+      - KDF input: Z_x25519 ‖ Z_mlkem (hybrid) ‖ k_id ‖ transcript.
+
+      ## Sizes
+
+      X25519MLKEM768: 1216-byte initiator share, 1120-byte responder share.
+      ML-DSA-65: 3309-byte signature, 1952-byte public key (provisioned, not
+      sent). relay-ccsds MAX_PACKET_SIZE 4096 leaves 4063 payload bytes after
+      the primary header and relay-sec's header and tag: a hybrid share fits
+      in one packet; a share plus an ML-DSA-65 signature does not, so the
+      signature travels in its own message or the message is segmented
+      (SWREQ-CCSDS-P05). Link MTUs below the packet size (sub-GHz radio for
+      wohl) segment every v2 handshake message; that is a transport binding
+      concern, not a relay-sec one.
+
+      ## AEAD key size (open design question)
+
+      The per-frame AEAD and the KDF are Ascon-AEAD128 (NIST SP 800-232),
+      whose key is 128 bit, so session keys are 128 bit regardless of the
+      key-exchange algorithm. Against a quantum adversary that is about 2^64
+      Grover work per key, NIST security category 1 (as AES-128). Open: should
+      v2 move to a 256-bit AEAD, with its own algorithm id under SEC-P10?
+      Candidates:
+        - Ascon with a longer key: SP 800-232 (final, August 2025, section 1)
+          says the submission defined the AEAD variants Ascon-128, Ascon-128a
+          and Ascon-80pq, and that the standard specifies only Ascon-AEAD128,
+          based on Ascon-128a, at 128-bit security. So there is no standard
+          Ascon AEAD with a key longer than 128 bit. (Ascon-80pq's key length,
+          160 bit, is from the submission and not checked here.)
+        - ChaCha20-Poly1305 (RFC 8439): 256-bit key, table-free ARX, so it
+          keeps the constant-time property on M0+/M4/RV32.
+        - AES-256-GCM: 256-bit key, but the targets have no AES
+          instructions, so it brings back the table-timing and verification
+          cost that SWARCH-RELAY-SEC-001 cites for choosing Ascon.
+      Either alternative gives up "one verified primitive" unless the
+      handshake KDF moves with it. Decision pending; category 1 is the
+      current accepted level.
+
+      ## Device budget (open, to be measured)
+
+      Whether an STM32G0 (Cortex-M0+) can run ML-KEM-768 and ML-DSA-65
+      verify within RAM and handshake-time budgets is not yet measured. The
+      measurement goes into FV-RELAY-SEC-008. Signing with ML-DSA-65 is the
+      likely exclusion for the smallest class; such a device configures sig
+      id 0x00 (PSK only) and the configuration states why.
+
+      ## MAVLink and the end-to-end boundary
+
+      relay-sec protects the CCSDS hop between the flight controller and the
+      companion or ground converter. Conversion to MAVLink happens outside
+      the verified boundary (SWARCH-RELAY-SEC-001), so MAVLink traffic
+      between that converter and a ground-control station is NOT covered by
+      relay-sec. Where that hop crosses a link an attacker can reach, it
+      needs MAVLink 2 signing (HMAC-SHA256 over a shared key; symmetric, so
+      not weakened by Shor). Where the converter and the GCS share a host, it
+      does not. jess's MAVLink bench runs unsigned and the F100 IO link and
+      gust:hal WIT carry no crypto, so link authentication on the vehicle
+      path is relay-sec's alone.
+    tags: [relay-sec, crypto-agility, post-quantum, ml-kem, ml-dsa, design, candidate]
+    fields:
+      unit: relay-sec session
+      function: "session establishment v2 (design only; nothing built)"
+    links:
+      - type: refines
+        target: SWARCH-RELAY-SEC-001
+      - type: satisfies
+        target: SWREQ-SEC-P10
+      - type: satisfies
+        target: SWREQ-SEC-P11
+      - type: satisfies
+        target: SWREQ-SEC-P12
