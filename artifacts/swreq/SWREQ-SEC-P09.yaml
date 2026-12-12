@@ -1,0 +1,36 @@
+artifacts:
+  - id: SWREQ-SEC-P09
+    type: sw-req
+    title: "SEC-P09: session handshake v1.1 binds the channel key into key derivation and widens it to 256 bit"
+    status: implemented
+    release: falcon-v1.144.0
+    description: >
+      Hardening of the SEC-P06 session handshake. relay-sec shall (a) feed the
+      per-channel key k_id into the session key derivation alongside the X25519
+      shared secret and the transcript, PRK = MAC(KDF_SALT, Z ‖ k_id ‖
+      transcript); (b) take k_id as 256 bits ([u8; 32]) and derive the 128-bit
+      handshake MAC key from it under a fixed salt; (c) carry the protocol
+      string "relay-sec/x25519/v1.1" in the handshake MAC transcripts, so a v1
+      peer is refused rather than half-accepted. Forward secrecy (SEC-P06 (a))
+      is kept: the ephemerals are discarded, so a later k_id compromise alone
+      does not expose past sessions.
+
+      Not backward compatible: a 16-byte Config no longer compiles, and a v1
+      Hello fails the v1.1 MAC check (BadTag). Every endpoint updates together
+      and is enrolled with a fresh 32-byte key; a 32-byte key is not derived
+      from a 16-byte one.
+    tags: [relay-sec, x25519, kdf, handshake, session, hardening, falcon, wohl]
+    fields:
+      req-type: safety
+      priority: must
+      verification-criteria: >
+        (a) session_key_differs_when_only_k_id_differs: identical ephemerals,
+        epochs, SPI and channel with different k_id derive different SK_enc and
+        SK_mac, end to end and at derive_keys. (b) v1_peer_is_refused: a Hello
+        MAC'd over the v1 protocol string is rejected with BadTag. (c)
+        v1_1_handshake_vector pins every wire field and both session keys for
+        interop. Negative control: removing k_id from the extract input makes
+        (a) and (c) fail. SEC-P06's tests and Kani SEC-K13/K14 stay green.
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001

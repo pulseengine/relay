@@ -1,0 +1,25 @@
+artifacts:
+  - id: FV-RELAY-SEC-007
+    type: sw-verification
+    title: "Session handshake v1.1 — channel key in key derivation, v1 refusal, interop vector (relay-sec)"
+    status: draft
+    description: >
+      Verification of SWREQ-SEC-P09. Three unit tests in
+      crates/relay-sec/plain/src/session.rs: the session key changes when only
+      k_id changes (end to end and at derive_keys); a v1 Hello is refused with
+      BadTag; a known-answer vector pins Hello, Response, Confirm and both
+      session keys for SPI 0x1234, channel 7, k_id 0x11 x 32, initiator
+      ephemeral 0x42 x 32 at epoch 100, responder ephemeral 0x99 x 32 at epoch
+      200. Negative control (run locally): with k_id removed from the extract
+      input, the k_id test and the vector fail. Kani SEC-K13 and SEC-K14
+      re-run with the 32-byte Config: VERIFICATION SUCCESSFUL.
+    tags: [verification, relay-sec, handshake, kdf, hardening]
+    fields:
+      method: automated-test
+      steps:
+        - run: "cargo test -p relay-sec session::tests::session_key_differs_when_only_k_id_differs"
+        - run: "cargo test -p relay-sec session::tests::v1_peer_is_refused"
+        - run: "cargo test -p relay-sec session::tests::v1_1_handshake_vector"
+    links:
+      - type: verifies
+        target: SWREQ-SEC-P09

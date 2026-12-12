@@ -184,7 +184,7 @@ fn verify_session_transcript_total() {
     let cfg = Config {
         spi: kani::any(),
         channel_id: kani::any(),
-        k_id: [0u8; 16],
+        k_id: [0u8; 32],
     };
     let epoch_i: u64 = kani::any();
     let epoch_r: u64 = kani::any();
