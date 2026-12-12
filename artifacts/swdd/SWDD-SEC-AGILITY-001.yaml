@@ -44,6 +44,27 @@ artifacts:
       wohl) segment every v2 handshake message; that is a transport binding
       concern, not a relay-sec one.
 
+      ## AEAD key size (open design question)
+
+      The per-frame AEAD and the KDF are Ascon-AEAD128 (NIST SP 800-232),
+      whose key is 128 bit, so session keys are 128 bit regardless of the
+      key-exchange algorithm. Against a quantum adversary that is about 2^64
+      Grover work per key, NIST security category 1 (as AES-128). Open: should
+      v2 move to a 256-bit AEAD, with its own algorithm id under SEC-P10?
+      Candidates:
+        - Ascon with a 256-bit key: SP 800-232 standardises only the 128-bit
+          key; Ascon-80pq (160-bit key) was in the pre-standard submission
+          and is not in SP 800-232, so there is no standard 256-bit Ascon
+          profile today.
+        - ChaCha20-Poly1305 (RFC 8439): 256-bit key, table-free ARX, so it
+          keeps the constant-time property on M0+/M4/RV32.
+        - AES-256-GCM: 256-bit key, but the targets have no AES
+          instructions, so it brings back the table-timing and verification
+          cost that SWARCH-RELAY-SEC-001 cites for choosing Ascon.
+      Either alternative gives up "one verified primitive" unless the
+      handshake KDF moves with it. Decision pending; category 1 is the
+      current accepted level.
+
       ## Device budget (open, to be measured)
 
       Whether an STM32G0 (Cortex-M0+) can run ML-KEM-768 and ML-DSA-65
