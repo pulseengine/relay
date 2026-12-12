@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-SEC-007
     type: sw-verification
     title: "Session handshake v1.1 — channel key in key derivation, v1 refusal, interop vector (relay-sec)"
-    status: draft
+    status: verified
     description: >
       Verification of SWREQ-SEC-P09. Three unit tests in
       crates/relay-sec/plain/src/session.rs: the session key changes when only
@@ -12,8 +12,11 @@ artifacts:
       ephemeral 0x42 x 32 at epoch 100, responder ephemeral 0x99 x 32 at epoch
       200. Negative control (run locally): with k_id removed from the extract
       input, the k_id test and the vector fail. Kani SEC-K13 and SEC-K14
-      re-run with the 32-byte Config: VERIFICATION SUCCESSFUL.
-    tags: [verification, relay-sec, handshake, kdf, hardening]
+      re-run with the 32-byte Config: VERIFICATION SUCCESSFUL. Promoted after
+      #771 merged (9c7ea795): on main baaf8f92 CI, Kani, Verus and the
+      Verification Gate completed success, and run-falcon-verification.py on
+      this artifact gave 3 PASS, 0 FAIL.
+    tags: [verification, relay-sec, handshake, kdf, hardening, falcon]
     fields:
       method: automated-test
       steps:
