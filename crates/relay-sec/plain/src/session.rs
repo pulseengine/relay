@@ -12,14 +12,18 @@
 //! contained. This boundary is intentional and documented in SWREQ-SEC-P06.
 //!
 //! ```text
-//!   I -> R : Hello    { e_pub_i, epoch_i, tag_i = MAC_kid(n(INIT,epoch_i), T1) }
-//!   R -> I : Response { e_pub_r, epoch_r, tag_r = MAC_kid(n(RESP,epoch_r), T2) }
+//!   I -> R : Hello    { e_pub_i, epoch_i, tag_i = MAC_hk(n(INIT,epoch_i), T1) }
+//!   R -> I : Response { e_pub_r, epoch_r, tag_r = MAC_hk(n(RESP,epoch_r), T2) }
 //!   I -> R : Confirm  { tag_c   = MAC_skmac(N_CONFIRM, T_session) }
 //! ```
 //!
-//! Forward secrecy: the session key derives from `Z = X25519(e_self, e_peer)`
-//! over **ephemeral** keys discarded after the handshake; `k_id` never enters the
-//! KDF, so a later `k_id` compromise does not expose past sessions.
+//! `hk = MAC(HS_SALT, N_HS_KEY, k_id)` is the 128-bit handshake MAC key derived
+//! from the 256-bit channel key `k_id`.
+//!
+//! Key derivation (v1.1): the session key derives from `Z = X25519(e_self,
+//! e_peer)`, the channel key `k_id` and the session transcript. Forward
+//! secrecy: the ephemeral keys are discarded after the handshake, so a later
+//! `k_id` compromise alone does not expose past sessions.
 //!
 //! ## Reviewer must-fixes, realised here
 //!
@@ -69,7 +73,9 @@ impl<const N: usize> Tw<N> {
     }
 }
 
-const PROTO: &[u8] = b"relay-sec/x25519/v1";
+/// v1.1: the channel key is bound into key derivation and widened to 256 bit.
+/// A v1 peer's handshake MACs cover a different PROTO, so it is refused.
+const PROTO: &[u8] = b"relay-sec/x25519/v1.1";
 
 const ROLE_INIT: u8 = 1;
 const ROLE_RESP: u8 = 2;
@@ -83,6 +89,9 @@ const N_MAC: [u8; 16] = [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 const N_CONFIRM: [u8; 16] = [13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 const LABEL_ENC: &[u8] = b"relay-sec/enc";
 const LABEL_MAC: &[u8] = b"relay-sec/mac";
+// Derives the 128-bit handshake MAC key from the 256-bit channel key.
+const HS_SALT: [u8; 16] = *b"relay-sec/hskey\0";
+const N_HS_KEY: [u8; 16] = [14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /// What can go wrong in a handshake. Every path is one of these — no panics.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -124,8 +133,9 @@ pub struct Config {
     pub spi: u16,
     /// Channel id within the association.
     pub channel_id: u8,
-    /// Long-term shared per-channel key (the SA key).
-    pub k_id: [u8; 16],
+    /// Long-term shared per-channel key (the SA key), 256 bit. Enrol it fresh
+    /// from a CSPRNG; do not expand a 16-byte v1 key into it.
+    pub k_id: [u8; 32],
 }
 
 /// Flight 1: initiator → responder.
@@ -213,12 +223,20 @@ fn resp_transcript(
     t
 }
 
-/// Extract-then-expand KDF (HKDF-shaped) over Ascon-MAC. `Z` and the session
-/// transcript are extracted into a PRK; `SK_enc`/`SK_mac` expand from it under
+/// The handshake MAC key: Ascon-AEAD128 keys are 128 bit, so the 256-bit
+/// channel key is extracted into one under a fixed salt (same shape as the
+/// KDF extract below).
+pub(crate) fn handshake_key(k_id: &[u8; 32]) -> [u8; 16] {
+    ascon::mac(&HS_SALT, &N_HS_KEY, k_id)
+}
+
+/// Extract-then-expand KDF (HKDF-shaped) over Ascon-MAC. `Z`, the channel key
+/// `k_id` and the session transcript are extracted into a PRK; `SK_enc`/`SK_mac` expand from it under
 /// distinct labels + nonces (domain separation, review must-fix #7).
-fn derive_keys(z: &[u8; 32], transcript: &[u8]) -> SessionKeys {
+pub(crate) fn derive_keys(z: &[u8; 32], k_id: &[u8; 32], transcript: &[u8]) -> SessionKeys {
     let mut ex = Tw::<160>::new();
     ex.put(z);
+    ex.put(k_id);
     ex.put(transcript);
     let prk = ascon::mac(&KDF_SALT, &N_EXTRACT, ex.slice());
     let enc = ascon::mac(&prk, &N_ENC, LABEL_ENC);
@@ -243,7 +261,11 @@ impl Initiator {
         // Base-point mult of a clamped non-zero scalar is never all-zero.
         let _ = x25519::x25519_base(&mut e_pub, &e_priv);
         let t1 = init_transcript(&cfg, epoch, &e_pub);
-        let tag = ascon::mac(&cfg.k_id, &handshake_nonce(ROLE_INIT, epoch), t1.slice());
+        let tag = ascon::mac(
+            &handshake_key(&cfg.k_id),
+            &handshake_nonce(ROLE_INIT, epoch),
+            t1.slice(),
+        );
         let hello = Hello { e_pub, epoch, tag };
         (
             Initiator {
@@ -264,7 +286,7 @@ impl Initiator {
         }
         let t2 = resp_transcript(&self.cfg, self.epoch, resp.epoch, &self.e_pub, &resp.e_pub);
         if !ascon::mac_verify(
-            &self.cfg.k_id,
+            &handshake_key(&self.cfg.k_id),
             &handshake_nonce(ROLE_RESP, resp.epoch),
             t2.slice(),
             &resp.tag,
@@ -276,7 +298,7 @@ impl Initiator {
             return Err(HandshakeError::LowOrderPoint);
         }
         let ts = session_transcript(&self.cfg, self.epoch, resp.epoch, &self.e_pub, &resp.e_pub);
-        let keys = derive_keys(&z, ts.slice());
+        let keys = derive_keys(&z, &self.cfg.k_id, ts.slice());
         let tag = ascon::mac(&keys.mac, &N_CONFIRM, ts.slice());
         Ok((keys, Confirm { tag }))
     }
@@ -310,7 +332,7 @@ impl Responder {
         }
         let t1 = init_transcript(&cfg, hello.epoch, &hello.e_pub);
         if !ascon::mac_verify(
-            &cfg.k_id,
+            &handshake_key(&cfg.k_id),
             &handshake_nonce(ROLE_INIT, hello.epoch),
             t1.slice(),
             &hello.tag,
@@ -327,9 +349,13 @@ impl Responder {
             return Err(HandshakeError::LowOrderPoint);
         }
         let ts = session_transcript(&cfg, hello.epoch, epoch_r, &hello.e_pub, &e_pub_r);
-        let keys = derive_keys(&z, ts.slice());
+        let keys = derive_keys(&z, &cfg.k_id, ts.slice());
         let t2 = resp_transcript(&cfg, hello.epoch, epoch_r, &hello.e_pub, &e_pub_r);
-        let tag = ascon::mac(&cfg.k_id, &handshake_nonce(ROLE_RESP, epoch_r), t2.slice());
+        let tag = ascon::mac(
+            &handshake_key(&cfg.k_id),
+            &handshake_nonce(ROLE_RESP, epoch_r),
+            t2.slice(),
+        );
         let response = Response {
             e_pub: e_pub_r,
             epoch: epoch_r,
@@ -367,13 +393,14 @@ impl Responder {
 
 #[cfg(test)]
 mod tests {
+    extern crate std;
     use super::*;
 
     fn cfg() -> Config {
         Config {
             spi: 0x1234,
             channel_id: 7,
-            k_id: [0x11; 16],
+            k_id: [0x11; 32],
         }
     }
 
@@ -477,7 +504,7 @@ mod tests {
     fn wrong_kid_rejected() {
         let (_init, hello) = Initiator::start(cfg(), priv_i(), 9);
         let mut bad = cfg();
-        bad.k_id = [0x22; 16];
+        bad.k_id = [0x22; 32];
         assert_eq!(
             recv_err(Responder::receive(bad, &hello, priv_r(), 9, 0)),
             HandshakeError::BadTag
@@ -492,7 +519,11 @@ mod tests {
         hello.e_pub = [0u8; 32]; // low-order point
         // Re-MAC so the tag is valid and we reach the X25519 step.
         let t1 = init_transcript(&cfg(), 3, &hello.e_pub);
-        hello.tag = ascon::mac(&cfg().k_id, &handshake_nonce(ROLE_INIT, 3), t1.slice());
+        hello.tag = ascon::mac(
+            &handshake_key(&cfg().k_id),
+            &handshake_nonce(ROLE_INIT, 3),
+            t1.slice(),
+        );
         assert_eq!(
             recv_err(Responder::receive(cfg(), &hello, priv_r(), 3, 0)),
             HandshakeError::LowOrderPoint
@@ -531,5 +562,89 @@ mod tests {
             resp.finish(&confirm).unwrap_err(),
             HandshakeError::BadConfirm
         );
+    }
+
+    /// v1.1 (a): the channel key is bound into key derivation. Two sessions
+    /// with the same ephemerals, epochs, SPI and channel but different k_id
+    /// derive different keys, end to end and at the KDF.
+    #[test]
+    fn session_key_differs_when_only_k_id_differs() {
+        let mut other = cfg();
+        other.k_id = [0x12; 32];
+        let (i_a, h_a) = Initiator::start(cfg(), priv_i(), 30);
+        let (_r_a, resp_a) = Responder::receive(cfg(), &h_a, priv_r(), 40, 0).unwrap();
+        let (k_a, _) = i_a.finish(&resp_a).unwrap();
+        let (i_b, h_b) = Initiator::start(other, priv_i(), 30);
+        let (_r_b, resp_b) = Responder::receive(other, &h_b, priv_r(), 40, 0).unwrap();
+        let (k_b, _) = i_b.finish(&resp_b).unwrap();
+        assert_eq!(h_a.e_pub, h_b.e_pub, "same ephemerals on both runs");
+        assert_ne!(k_a.enc, k_b.enc);
+        assert_ne!(k_a.mac, k_b.mac);
+
+        let z = [0x5A; 32];
+        let ts = session_transcript(&cfg(), 1, 2, &[1; 32], &[2; 32]);
+        assert_ne!(
+            derive_keys(&z, &cfg().k_id, ts.slice()),
+            derive_keys(&z, &other.k_id, ts.slice())
+        );
+    }
+
+    /// v1.1 (b): a v1 peer is refused. A v1 Hello MACs the "relay-sec/x25519/v1"
+    /// transcript under its 16-byte key; v1.1 rejects it with BadTag, whether
+    /// the v1 key is the first half of the v1.1 key or the v1.1 handshake key.
+    #[test]
+    fn v1_peer_is_refused() {
+        let (_init, hello) = Initiator::start(cfg(), priv_i(), 50);
+        let mut t = Tw::<64>::new();
+        t.put(b"relay-sec/x25519/v1");
+        t.put(&cfg().spi.to_le_bytes());
+        t.put(&[cfg().channel_id]);
+        t.put(&50u64.to_le_bytes());
+        t.put(&hello.e_pub);
+        let mut v1_key = [0u8; 16];
+        v1_key.copy_from_slice(&cfg().k_id[..16]);
+        for key in [v1_key, handshake_key(&cfg().k_id)] {
+            let mut v1_hello = hello;
+            v1_hello.tag = ascon::mac(&key, &handshake_nonce(ROLE_INIT, 50), t.slice());
+            assert_eq!(
+                recv_err(Responder::receive(cfg(), &v1_hello, priv_r(), 60, 0)),
+                HandshakeError::BadTag
+            );
+        }
+    }
+
+    fn hex(b: &[u8]) -> std::string::String {
+        b.iter().map(|x| std::format!("{x:02x}")).collect()
+    }
+
+    /// v1.1 known-answer vector for interop: SPI 0x1234, channel 7,
+    /// k_id = 0x11 x 32, e_priv_i = 0x42 x 32 at epoch 100, e_priv_r = 0x99 x 32
+    /// at epoch 200. Prints and pins every wire field and both session keys.
+    #[test]
+    fn v1_1_handshake_vector() {
+        let (init, hello) = Initiator::start(cfg(), priv_i(), 100);
+        let (resp, response) = Responder::receive(cfg(), &hello, priv_r(), 200, 0).unwrap();
+        let (keys, confirm) = init.finish(&response).unwrap();
+        assert_eq!(resp.finish(&confirm).unwrap(), keys);
+        std::println!("hello.e_pub    {}", hex(&hello.e_pub));
+        std::println!("hello.tag      {}", hex(&hello.tag));
+        std::println!("response.e_pub {}", hex(&response.e_pub));
+        std::println!("response.tag   {}", hex(&response.tag));
+        std::println!("confirm.tag    {}", hex(&confirm.tag));
+        std::println!("keys.enc       {}", hex(&keys.enc));
+        std::println!("keys.mac       {}", hex(&keys.mac));
+        assert_eq!(
+            hex(&hello.e_pub),
+            "132c442be010fbd57e72603328aa76e71fccc1503aae219327d14d9c9993f472"
+        );
+        assert_eq!(hex(&hello.tag), "87661d8e7ae6a2b3a6fddffb01ea7fe6");
+        assert_eq!(
+            hex(&response.e_pub),
+            "ba193836cff1f4e866c139715d306408d26a76f76d638a39afc1001084d25411"
+        );
+        assert_eq!(hex(&response.tag), "c85b6e020bb4450b10a712726223c1a3");
+        assert_eq!(hex(&confirm.tag), "4516f2bfeb829f34e8b2793967e00534");
+        assert_eq!(hex(&keys.enc), "4c2f485a38d405152b0fe50acb470a4d");
+        assert_eq!(hex(&keys.mac), "a8dfc31cf055e4d630eec97410ff9aa0");
     }
 }
