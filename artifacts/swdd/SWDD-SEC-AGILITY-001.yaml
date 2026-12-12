@@ -52,10 +52,12 @@ artifacts:
       Grover work per key, NIST security category 1 (as AES-128). Open: should
       v2 move to a 256-bit AEAD, with its own algorithm id under SEC-P10?
       Candidates:
-        - Ascon with a 256-bit key: SP 800-232 standardises only the 128-bit
-          key; Ascon-80pq (160-bit key) was in the pre-standard submission
-          and is not in SP 800-232, so there is no standard 256-bit Ascon
-          profile today.
+        - Ascon with a longer key: SP 800-232 (final, August 2025, section 1)
+          says the submission defined the AEAD variants Ascon-128, Ascon-128a
+          and Ascon-80pq, and that the standard specifies only Ascon-AEAD128,
+          based on Ascon-128a, at 128-bit security. So there is no standard
+          Ascon AEAD with a key longer than 128 bit. (Ascon-80pq's key length,
+          160 bit, is from the submission and not checked here.)
         - ChaCha20-Poly1305 (RFC 8439): 256-bit key, table-free ARX, so it
           keeps the constant-time property on M0+/M4/RV32.
         - AES-256-GCM: 256-bit key, but the targets have no AES
