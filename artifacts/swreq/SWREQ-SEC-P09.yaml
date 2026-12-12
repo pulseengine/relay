@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-SEC-P09
     type: sw-req
     title: "SEC-P09: session handshake v1.1 binds the channel key into key derivation and widens it to 256 bit"
-    status: implemented
+    status: verified
     release: falcon-v1.144.0
     description: >
       Hardening of the SEC-P06 session handshake. relay-sec shall (a) feed the
