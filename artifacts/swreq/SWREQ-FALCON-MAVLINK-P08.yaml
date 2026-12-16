@@ -3,7 +3,7 @@ artifacts:
     type: sw-req
     title: "MAVLINK-P08 — MAVLink2 message signing: signed frames are authenticated, replayed and tampered frames rejected"
     status: proposed
-    release: falcon-v1.144.0
+    release: falcon-v1.145.0  # moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
     description: >
       relay-mavlink verifies MAVLink2 signatures (incompat flag 0x01): SHA-256
       truncated to 48 bits over the secret key, header, payload, CRC and link id
