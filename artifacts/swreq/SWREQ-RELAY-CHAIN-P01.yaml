@@ -3,7 +3,7 @@ artifacts:
     type: sw-req
     title: "CHAIN-P01 — The shipped flight core is lowered through meld, loom and synth in CI, with per-target reach published (North Star O1)"
     status: draft
-    release: falcon-v1.144.0
+    release: falcon-v1.145.0  # moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
     description: >
       Serves North Star O1, the indicator "synth reach" only (bet B1, plan
       2026-11-19). A CI job running under the varve layer takes the candidate's

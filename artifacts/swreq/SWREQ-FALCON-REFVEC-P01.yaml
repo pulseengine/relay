@@ -3,7 +3,7 @@ artifacts:
     type: sw-req
     title: "REFVEC-P01 — Per-tick reference vectors at the estimator/control partition seam, published with each release"
     status: proposed
-    release: falcon-v1.144.0
+    release: falcon-v1.145.0  # moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
     description: >
       Each release publishes, as a release asset, per-tick reference vectors at
       the partition seam chosen in #575 (option 1): the estimator's nav-state
