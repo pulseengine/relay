@@ -8,9 +8,13 @@ artifacts:
       relay shall provide the obligation-update seam relay-jess/obligation-update
       (seam block on relay#779): an in-flight updater (jess) changes the flight
       obligation (geofence box, battery thresholds) only through
-      relay-fsafe ObligationStore::update, passing Authority::Explicit only for
-      an authenticated operator command, and feeds obligation_triggers into the
-      failsafe arbiter's Triggers each cycle. relay's side of the contract is
+      relay-fsafe ObligationStore::update and feeds obligation_triggers into the
+      failsafe arbiter's Triggers each cycle. Consumer binding (per jess,
+      16f6bec): jess passes non-Explicit authority only, so tighten-only, until
+      an authenticated operator-command type exists; no jess component issues
+      Authority::Explicit, and authentication is draft SSC-002 with no relay-sec
+      call sites. Whether an in-flight relax is wanted at all is an open owner
+      question. relay's side of the contract is
       SWREQ-FALCON-FSAFE-P02 (tighten free, relax needs authority) and
       SWREQ-FALCON-FSAFE-P03 (stale evidence falls back, never drops). Today
       relay changes obligations only while disarmed; the seam is the contract
