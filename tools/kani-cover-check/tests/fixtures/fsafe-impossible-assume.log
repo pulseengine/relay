@@ -1,0 +1,14 @@
+Checking harness kani_proofs::verify_relax_needs_authority...
+Check 3: kani_proofs::verify_relax_needs_authority.cover.1
+	 - Status: UNREACHABLE
+	 - Description: "OBL-K01: valid initial obligation reachable"
+Check 4: kani_proofs::verify_relax_needs_authority.cover.2
+	 - Status: UNREACHABLE
+	 - Description: "OBL-K01: unauthorized valid relax reachable"
+Check 5: kani_proofs::verify_relax_needs_authority.cover.3
+	 - Status: UNREACHABLE
+	 - Description: "OBL-K01: strict tightening reachable"
+Check 6: kani_proofs::verify_relax_needs_authority.cover.4
+	 - Status: UNREACHABLE
+	 - Description: "OBL-K01: authorized relax applied"
+VERIFICATION:- SUCCESSFUL

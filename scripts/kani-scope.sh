@@ -22,7 +22,7 @@ out=${GITHUB_OUTPUT:?GITHUB_OUTPUT must be set}
 is_known_irrelevant() {
   local p=$1
   case "$p" in
-    crates/*|Cargo.toml|Cargo.lock|rust-toolchain|rust-toolchain.toml|.cargo/*|.github/workflows/kani.yml|scripts/kani-scope.sh) return 1 ;;
+    crates/*|Cargo.toml|Cargo.lock|rust-toolchain|rust-toolchain.toml|.cargo/*|.github/workflows/kani.yml|scripts/kani-scope.sh|tools/kani-cover-check/*) return 1 ;;
   esac
   # Source trees OUTSIDE every engine's dependency closure (maintainer
   # decision, 2026-11-08): the harnesses live only under crates/, and
