@@ -129,6 +129,12 @@ impl FailsafeArbiter {
     }
 }
 
+pub mod obligation;
+pub use obligation::{
+    Authority, Evidence, Obligation, ObligationStore, ObligationTriggers, UpdateResult,
+    obligation_triggers,
+};
+
 #[cfg(kani)]
 mod kani_proofs;
 
