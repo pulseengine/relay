@@ -1,0 +1,12 @@
+[package]
+name = "kani-cover-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0 AND MIT"
+description = "Fail a cargo kani log whose harnesses lack a SATISFIED kani::cover (D-20261217-spec-cover pilot)"
+
+# Standalone workspace, std only: never part of the root workspace's build graph.
+[workspace]
+
+[dependencies]

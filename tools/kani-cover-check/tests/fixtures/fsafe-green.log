@@ -1,0 +1,68 @@
+Checking harness kani_proofs::verify_stale_evidence_falls_back...
+Check 4: kani_proofs::verify_stale_evidence_falls_back.cover.1
+	 - Status: SATISFIED
+	 - Description: "OBL-K03: valid obligation with stale lease reachable"
+Check 5: kani_proofs::verify_stale_evidence_falls_back.cover.2
+	 - Status: SATISFIED
+	 - Description: "OBL-K03: renewed-lease breach branch reachable"
+Check 6: kani_proofs::verify_stale_evidence_falls_back.cover.3
+	 - Status: SATISFIED
+	 - Description: "OBL-K03: renewed-lease inside branch reachable"
+Check 7: kani_proofs::verify_stale_evidence_falls_back.cover.4
+	 - Status: SATISFIED
+	 - Description: "OBL-K03: prior Rtl latch reachable"
+VERIFICATION:- SUCCESSFUL
+Checking harness kani_proofs::verify_invalid_never_applies...
+Check 3: kani_proofs::verify_invalid_never_applies.cover.1
+	 - Status: SATISFIED
+	 - Description: "OBL-K02: valid initial obligation reachable"
+Check 4: kani_proofs::verify_invalid_never_applies.cover.2
+	 - Status: SATISFIED
+	 - Description: "OBL-K02: invalid update with authority reachable"
+VERIFICATION:- SUCCESSFUL
+Checking harness kani_proofs::verify_relax_needs_authority...
+Check 1: kani_proofs::verify_relax_needs_authority.cover.1
+	 - Status: SATISFIED
+	 - Description: "OBL-K01: valid initial obligation reachable"
+Check 2: kani_proofs::verify_relax_needs_authority.cover.2
+	 - Status: SATISFIED
+	 - Description: "OBL-K01: unauthorized valid relax reachable"
+Check 3: kani_proofs::verify_relax_needs_authority.cover.3
+	 - Status: SATISFIED
+	 - Description: "OBL-K01: strict tightening reachable"
+Check 4: kani_proofs::verify_relax_needs_authority.cover.4
+	 - Status: SATISFIED
+	 - Description: "OBL-K01: authorized relax applied"
+VERIFICATION:- SUCCESSFUL
+Checking harness kani_proofs::verify_no_blind_rtl...
+Check 3: kani_proofs::verify_no_blind_rtl.cover.1
+	 - Status: SATISFIED
+	 - Description: "K04: prior Rtl latch reachable"
+VERIFICATION:- SUCCESSFUL
+Checking harness kani_proofs::verify_latch_monotone...
+Check 1: kani_proofs::verify_latch_monotone.cover.1
+	 - Status: SATISFIED
+	 - Description: "K03: latched Land reachable"
+Check 2: kani_proofs::verify_latch_monotone.cover.2
+	 - Status: SATISFIED
+	 - Description: "K03: escalation reachable"
+VERIFICATION:- SUCCESSFUL
+Checking harness kani_proofs::verify_most_severe_wins...
+Check 3: kani_proofs::verify_most_severe_wins.cover.1
+	 - Status: SATISFIED
+	 - Description: "K02: Hold branch reachable"
+Check 4: kani_proofs::verify_most_severe_wins.cover.2
+	 - Status: SATISFIED
+	 - Description: "K02: Rtl branch reachable"
+Check 5: kani_proofs::verify_most_severe_wins.cover.3
+	 - Status: SATISFIED
+	 - Description: "K02: Land over Rtl reachable"
+VERIFICATION:- SUCCESSFUL
+Checking harness kani_proofs::verify_evaluate_total...
+Check 1: kani_proofs::verify_evaluate_total.cover.1
+	 - Status: SATISFIED
+	 - Description: "K01: quiet cycle reachable"
+Check 2: kani_proofs::verify_evaluate_total.cover.2
+	 - Status: SATISFIED
+	 - Description: "K01: Land reachable"
+VERIFICATION:- SUCCESSFUL
