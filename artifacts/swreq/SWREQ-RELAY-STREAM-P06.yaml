@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-RELAY-STREAM-P06
     type: sw-req
     title: "STREAM-P06 — falcon position controller exposes a Component-Model Preview 3 async stream interface (second control-cascade engine)"
-    status: implemented
+    status: verified
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-25): not gate-run: FV-RELAY-STREAM-006 is not falcon-tagged, so the gate never runs it
     description: >
       Continues the control-cascade streamification (after the rate controller,

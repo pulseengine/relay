@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-014
     type: sw-verification
     title: "Streamification arc closure — attestation chain validated + composition arc complete (v1.76)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P14 and closes the streamification arc.
 

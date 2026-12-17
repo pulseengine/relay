@@ -2,7 +2,7 @@ artifacts:
   - id: FV-FALCON-PERF-002
     type: sw-verification
     title: "PERF-P01 — flight cascade per-cycle baseline: 1.2413 us/tick, estimator 91% (v1.135)"
-    status: implemented
+    status: verified
     release: falcon-v1.135.0
     description: >
       Verification of SWREQ-FALCON-PERF-P01.

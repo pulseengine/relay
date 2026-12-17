@@ -2,7 +2,7 @@ artifacts:
   - id: FV-FALCON-WASMEQ-003
     type: sw-verification
     title: "WASMEQ-P03 — the calibrated wasm cascade holds 2.00 m on real Gazebo to 0.16 m, bit-identical to native (v1.138)"
-    status: implemented
+    status: verified
     release: falcon-v1.138.0
     description: >
       Verification of SWREQ-FALCON-WASMEQ-P03.

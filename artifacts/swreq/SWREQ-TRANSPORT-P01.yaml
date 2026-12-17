@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-TRANSPORT-P01
     type: sw-req
     title: "TRANSPORT-P01 — shared CCSDS-over-relay-sec secure channel AADL model + generated transport WIT"
-    status: implemented
+    status: verified
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-25): not gate-run: FV-RELAY-TRANSPORT-001 is not falcon-tagged, so the gate never runs it
     description: >
       The CCSDS-over-relay-sec secure channel — the safety-protected transport

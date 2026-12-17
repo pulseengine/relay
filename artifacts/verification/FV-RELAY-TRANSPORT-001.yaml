@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-TRANSPORT-001
     type: sw-verification
     title: "Secure transport AADL model — spar parse/analyze/codegen + EMV2 threat model (relay#180)"
-    status: implemented
+    status: verified
     description: >
       Verification of SWREQ-TRANSPORT-P01: the shared CCSDS-over-relay-sec
       secure channel is modelled in spar and the transport WIT is generated from

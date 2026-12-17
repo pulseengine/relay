@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-016
     type: sw-verification
     title: "Composed cascade MC/DC populated via sync sibling + harness invoke-name fix (v1.80, #202)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P16. The composed flight-control cascade's
       MC/DC branches are now EXERCISED by the witness WASI harness, closing the

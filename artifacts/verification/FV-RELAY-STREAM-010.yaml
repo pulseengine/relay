@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-010
     type: sw-verification
     title: "Shared cascade stream-types — the 5 cascade streams re-pointed to one falcon:cascade-stream package (v1.72)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P10: the five control-cascade stream components
       (iekf/pos/att/rate/mixer) now share types via a single

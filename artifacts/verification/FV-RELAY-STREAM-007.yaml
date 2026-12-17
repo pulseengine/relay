@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-007
     type: sw-verification
     title: "falcon attitude controller P3 async stream component — runs the verified controller, builds as Component-Model P3 (v1.69)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P07 for the attitude controller — the third
       control-cascade engine promoted to a real WASM Component-Model Preview 3
