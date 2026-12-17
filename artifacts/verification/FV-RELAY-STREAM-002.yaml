@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-002
     type: sw-verification
     title: "relay-sch P3 async stream component — runs the verified engine, builds as Component-Model P3 (v1.63)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P02 for the Scheduler — the second relay engine
       promoted to a real WASM Component-Model Preview 3 (P3) async stream

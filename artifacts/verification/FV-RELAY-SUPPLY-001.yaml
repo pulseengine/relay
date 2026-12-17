@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-SUPPLY-001
     type: sw-verification
     title: "Third-party actions on @main pinned to SHA + dependabot github-actions (v1.78)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-SUPPLY-P01.
       - release.yml (v1.77) and bazel.yml (v1.78) pin

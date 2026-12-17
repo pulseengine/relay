@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-KANICI-001
     type: sw-verification
     title: "cFS engines' Kani harnesses model-checked in CI (closes #6's CI gap)"
-    status: implemented
+    status: verified
     description: >
       Verification that the cFS engines' Kani harnesses are model-checked in CI.
       The harnesses (the Rust companion to the Lean BackpressureSafety /

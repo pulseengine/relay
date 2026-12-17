@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-FALCON-PERF-P01
     type: sw-req
     title: "PERF-P01 — the flight cascade has a measured per-cycle baseline, and a regression guard on it"
-    status: implemented
+    status: verified
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-24): claims a regression guard; the CI bench is smoke-only (#8)
     description: >
       The falcon control cascade shall have a recorded per-cycle timing

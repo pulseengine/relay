@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-011
     type: sw-verification
     title: "Composed flight-control stream pipeline — one P3 component running the full cascade over five verified engines (v1.73)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P11: the control cascade is composed into ONE
       P3 stream component, the streamed counterpart of the sync

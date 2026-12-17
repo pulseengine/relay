@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-003
     type: sw-verification
     title: "relay-hk P3 async stream component — runs the verified engine, builds as Component-Model P3 (v1.64)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P03 for the Housekeeping combiner — the third
       relay engine promoted to a real WASM Component-Model Preview 3 (P3) async

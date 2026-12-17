@@ -2,7 +2,7 @@ artifacts:
   - id: FV-FALCON-OCI-001
     type: sw-verification
     title: "OCI-P01 — signed per-component publish, WASI-free build, and through-wasm closed-loop proof (v1.129)"
-    status: implemented
+    status: verified
     release: falcon-v1.129.0
     description: >
       Verification of SWREQ-FALCON-OCI-P01, the jess consumption contract

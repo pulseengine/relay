@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-006
     type: sw-verification
     title: "falcon position controller P3 async stream component — runs the verified controller, builds as Component-Model P3 (v1.67)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P06 for the position controller — the second
       control-cascade engine promoted to a real WASM Component-Model Preview 3

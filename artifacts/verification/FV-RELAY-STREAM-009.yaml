@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-009
     type: sw-verification
     title: "falcon quad mixer P3 async stream component — runs the verified mixer, builds as Component-Model P3; completes the control cascade (v1.71)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P09 for the quad mixer — the fifth and final
       control-cascade engine promoted to a real WASM Component-Model Preview 3

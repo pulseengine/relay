@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-VCHAIN-001
     type: sw-verification
     title: "four-track verification chain crosswalk — Verus/Kani/Rocq/Lean per engine (#4)"
-    status: implemented
+    status: verified
     description: >
       Relay's distinguishing property is four INDEPENDENT verification techniques
       confirming the same engine, not one. This artifact is the crosswalk for the

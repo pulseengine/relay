@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-005
     type: sw-verification
     title: "falcon rate controller P3 async stream component — runs the verified PID, builds as Component-Model P3 (v1.66)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P05 for the rate controller — the first
       control-cascade engine promoted to a real WASM Component-Model Preview 3

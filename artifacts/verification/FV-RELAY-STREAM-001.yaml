@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-001
     type: sw-verification
     title: "relay-lc P3 async stream component — authored, builds as a Component-Model Preview 3 component (v1.57)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P01 for the Limit Checker — the first relay
       engine promoted to a real WASM Component-Model Preview 3 (P3) async stream

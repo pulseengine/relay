@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-004
     type: sw-verification
     title: "relay-sc P3 async stream component — runs the verified engine, builds as Component-Model P3; completes the cFS set (v1.65)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P04 for the Stored Command sequencer — the
       fourth and final cFS engine promoted to a real WASM Component-Model

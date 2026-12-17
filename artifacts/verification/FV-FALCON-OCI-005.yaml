@@ -2,7 +2,7 @@ artifacts:
   - id: FV-FALCON-OCI-005
     type: sw-verification
     title: "OCI-P06 — per-stage tuned shadow stacks; rate at 512 B and flight at 16 KB measured by execution (v1.134)"
-    status: implemented
+    status: verified
     release: falcon-v1.134.0
     description: >
       Verification of SWREQ-FALCON-OCI-P06.

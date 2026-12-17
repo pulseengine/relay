@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-008
     type: sw-verification
     title: "falcon IEKF estimator P3 async stream component — runs the verified EKF, builds as Component-Model P3 (v1.70)"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-RELAY-STREAM-P08 for the IEKF estimator — the fourth
       control-cascade engine promoted to a real WASM Component-Model Preview 3

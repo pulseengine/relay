@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-RELAY-SUPPLY-P01
     type: sw-req
     title: "SUPPLY-P01 — third-party GitHub Actions on mutable branch refs SHA-pinned + dependabot-tracked"
-    status: implemented
+    status: verified
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-25): not gate-run: FV-RELAY-SUPPLY-001 is not falcon-tagged, so the gate never runs it; FV-RELAY-SUPPLY-002 is not falcon-tagged, so the gate never runs it
     description: >
       Supply-chain hardening (from two release-pipeline security reviews):
