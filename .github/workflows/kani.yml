@@ -243,6 +243,20 @@ jobs:
         with:
           kani-version: '0.67.0'
           working-directory: crates/${{ matrix.engine }}
+      # COVER CHECK (D-20261217-spec-cover pilot, relay-fsafe only). Kani exits
+      # 0 with VERIFICATION:- SUCCESSFUL even when a harness's assumes exclude
+      # every input, so the step above can pass on a vacuous proof. Re-run the
+      # leg with its log captured and require every harness to verify and to
+      # carry at least one kani::cover, all SATISFIED (tools/kani-cover-check).
+      # Controls in that crate: an impossible assume and an empty log fail.
+      # Other legs join as their harnesses gain covers.
+      - name: Cover check ${{ matrix.engine }}
+        if: matrix.engine == 'relay-fsafe'
+        working-directory: crates/${{ matrix.engine }}
+        run: |
+          set -o pipefail
+          cargo kani 2>&1 | tee "$RUNNER_TEMP/kani.log"
+          cargo run --locked --quiet --manifest-path "$GITHUB_WORKSPACE/tools/kani-cover-check/Cargo.toml" -- "$RUNNER_TEMP/kani.log"
 
   # Roll-up over the full engine matrix: ONE required context for branch
   # protection ("Kani gate"), so the formal-verification result gates merges
