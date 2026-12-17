@@ -2,7 +2,7 @@ artifacts:
   - id: FV-FALCON-FSAFE-002
     type: sw-verification
     title: "Obligation handshakes — relay-fsafe obligation tests + Kani OBL-K01..K03"
-    status: implemented
+    status: verified
     description: >
       Verifies SWREQ-FALCON-FSAFE-P02 and SWREQ-FALCON-FSAFE-P03. relay-fsafe
       obligation.rs: 6 unit tests and three Kani harnesses. OBL-K01 relax needs
