@@ -96,6 +96,34 @@ fn any_obligation() -> Obligation {
     }
 }
 
+/// Upper bound `lo + w` for any non-negative width `w`, saturated at i32::MAX: every
+/// `hi >= lo` is reachable (choose `w = hi - lo`, at most u32::MAX), so a
+/// valid box is built without a `kani::assume`.
+fn at_or_above(lo: i32) -> i32 {
+    let w: u32 = kani::any();
+    (lo as i64 + w as i64).min(i32::MAX as i64) as i32
+}
+
+/// Every valid obligation, by construction (min <= max per axis,
+/// critical <= low), with no `kani::assume`.
+fn any_valid_obligation() -> Obligation {
+    let min_n: i32 = kani::any();
+    let min_e: i32 = kani::any();
+    let min_d: i32 = kani::any();
+    let critical: u32 = kani::any();
+    let headroom: u32 = kani::any();
+    Obligation {
+        min_n,
+        max_n: at_or_above(min_n),
+        min_e,
+        max_e: at_or_above(min_e),
+        min_d,
+        max_d: at_or_above(min_d),
+        low_batt_mv: critical.saturating_add(headroom),
+        critical_batt_mv: critical,
+    }
+}
+
 fn any_authority() -> Authority {
     if kani::any() {
         Authority::Explicit
@@ -109,8 +137,7 @@ fn any_authority() -> Authority {
 /// one before it, and any valid tightening is applied whatever the authority.
 #[kani::proof]
 fn verify_relax_needs_authority() {
-    let init = any_obligation();
-    kani::assume(init.is_valid());
+    let init = any_valid_obligation();
     let mut s = ObligationStore::new(init).unwrap();
     let new = any_obligation();
     let auth = any_authority();
@@ -146,8 +173,7 @@ fn verify_relax_needs_authority() {
 /// installed, with or without authority; the active one stays valid.
 #[kani::proof]
 fn verify_invalid_never_applies() {
-    let init = any_obligation();
-    kani::assume(init.is_valid());
+    let init = any_valid_obligation();
     let mut s = ObligationStore::new(init).unwrap();
     let new = any_obligation();
     let auth = any_authority();
@@ -173,18 +199,17 @@ fn verify_invalid_never_applies() {
 /// renewed a position outside it is still reported as a breach.
 #[kani::proof]
 fn verify_stale_evidence_falls_back() {
-    let init = any_obligation();
-    kani::assume(init.is_valid());
+    let init = any_valid_obligation();
     let s = ObligationStore::new(init).unwrap();
+    let now: u64 = kani::any();
     let ev = Evidence {
         n: kani::any(),
         e: kani::any(),
         d: kani::any(),
         battery_mv: kani::any(),
-        expires_at: kani::any(),
+        // Any expiry at or before `now`: exactly the stale leases.
+        expires_at: now.saturating_sub(kani::any()),
     };
-    let now: u64 = kani::any();
-    kani::assume(!ev.is_fresh(now));
     kani::cover!(
         init.is_valid() && !ev.is_fresh(now),
         "OBL-K03: valid obligation with stale lease reachable"
