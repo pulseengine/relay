@@ -1,0 +1,36 @@
+artifacts:
+  - id: SWREQ-FALCON-OBLSEAM-P01
+    type: sw-req
+    title: "OBLSEAM-P01: obligation-update seam: an in-flight updater changes a flight obligation only through relay-fsafe"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      relay shall provide the obligation-update seam relay-jess/obligation-update
+      (seam block on relay#779): an in-flight updater (jess) changes the flight
+      obligation (geofence box, battery thresholds) only through
+      relay-fsafe ObligationStore::update, passing Authority::Explicit only for
+      an authenticated operator command, and feeds obligation_triggers into the
+      failsafe arbiter's Triggers each cycle. relay's side of the contract is
+      SWREQ-FALCON-FSAFE-P02 (tighten free, relax needs authority) and
+      SWREQ-FALCON-FSAFE-P03 (stale evidence falls back, never drops). Today
+      relay changes obligations only while disarmed; the seam is the contract
+      for an in-flight updater. Safety handshakes, owner decision
+      D-20261217-handshakes.
+    tags: [falcon, seam, obligation, safety-handshake, jess]
+    fields:
+      req-type: interface
+      priority: must
+      verification-criteria: >
+        seam-check.py --issue pulseengine/relay#779 exits 0: the block parses,
+        the decision is dated, and the four interface symbols
+        (ObligationStore::update, obligation_triggers, ObligationTriggers::apply,
+        Evidence::expires_at) are present in
+        crates/relay-fsafe/plain/src/obligation.rs on main. jess's binding is
+        jess's to verify (open question on the block).
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001
+      - type: refines
+        target: SWREQ-FALCON-FSAFE-P02
+      - type: refines
+        target: SWREQ-FALCON-FSAFE-P03
