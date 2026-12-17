@@ -1,0 +1,29 @@
+artifacts:
+  - id: SWREQ-FALCON-FSAFE-P03
+    type: sw-req
+    title: "FSAFE-P03: stale obligation evidence triggers the fallback and never drops the obligation"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      The evidence that an obligation holds (position and battery) shall be
+      held under a lease. When the lease has expired, obligation_triggers shall
+      raise position loss, so the failsafe arbiter acts at least Land and never
+      Rtl for any other triggers and any prior latch, and the active obligation
+      shall be unchanged: once the lease is renewed, a position outside it is
+      still reported as a geofence breach. Safety handshakes, owner decision
+      D-20261217-handshakes, property (b).
+    tags: [falcon, failsafe, safety-handshake, obligation, lease, kani]
+    fields:
+      req-type: safety
+      priority: must
+      verification-criteria: >
+        Kani OBL-K03 over all valid obligations, all evidence with an expired
+        lease and all prior trigger histories: action ≥ Land, action ≠ Rtl,
+        obligation unchanged, and the renewed lease reports breach exactly when
+        the position is outside the box. Unit test
+        stale_lease_lands_and_keeps_the_obligation.
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001
+      - type: refines
+        target: SWREQ-FALCON-FSAFE-P01

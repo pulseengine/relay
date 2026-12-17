@@ -1,0 +1,22 @@
+artifacts:
+  - id: FV-FALCON-FSAFE-002
+    type: sw-verification
+    title: "Obligation handshakes — relay-fsafe obligation tests + Kani OBL-K01..K03"
+    status: implemented
+    description: >
+      Verifies SWREQ-FALCON-FSAFE-P02 and SWREQ-FALCON-FSAFE-P03. relay-fsafe
+      obligation.rs: 6 unit tests and three Kani harnesses. OBL-K01 relax needs
+      authority, OBL-K02 invalid never applies, OBL-K03 stale evidence falls
+      back to at least Land and keeps the obligation. Negative control: with
+      the authority check disabled in ObligationStore::update, OBL-K01 fails.
+    tags: [verification, falcon, failsafe, relay-fsafe, kani, safety-handshake]
+    fields:
+      method: formal-verification
+      steps:
+        - run: "cargo test -p relay-fsafe obligation"
+        - run: "cargo kani -p relay-fsafe --harness verify_relax_needs_authority --harness verify_invalid_never_applies --harness verify_stale_evidence_falls_back"
+    links:
+      - type: verifies
+        target: SWREQ-FALCON-FSAFE-P02
+      - type: verifies
+        target: SWREQ-FALCON-FSAFE-P03

@@ -68,3 +68,97 @@ fn verify_no_blind_rtl() {
     assert!(act >= FailsafeAction::Land);
     assert!(act != FailsafeAction::Rtl);
 }
+
+fn any_obligation() -> Obligation {
+    Obligation {
+        min_n: kani::any(),
+        max_n: kani::any(),
+        min_e: kani::any(),
+        max_e: kani::any(),
+        min_d: kani::any(),
+        max_d: kani::any(),
+        low_batt_mv: kani::any(),
+        critical_batt_mv: kani::any(),
+    }
+}
+
+fn any_authority() -> Authority {
+    if kani::any() {
+        Authority::Explicit
+    } else {
+        Authority::None
+    }
+}
+
+/// OBL-K01 — tighten is free, relax needs authority: an update without
+/// explicit authority leaves an active obligation at least as strict as the
+/// one before it, and any valid tightening is applied whatever the authority.
+#[kani::proof]
+fn verify_relax_needs_authority() {
+    let init = any_obligation();
+    kani::assume(init.is_valid());
+    let mut s = ObligationStore::new(init).unwrap();
+    let new = any_obligation();
+    let auth = any_authority();
+    let r = s.update(new, auth);
+    if auth == Authority::None {
+        assert!(s.active().at_least_as_strict_as(&init));
+    }
+    if new.is_valid() && new.at_least_as_strict_as(&init) {
+        assert!(r == UpdateResult::Applied);
+        assert!(s.active() == new);
+    }
+}
+
+/// OBL-K02 — invalid never applies: a malformed obligation is never
+/// installed, with or without authority; the active one stays valid.
+#[kani::proof]
+fn verify_invalid_never_applies() {
+    let init = any_obligation();
+    kani::assume(init.is_valid());
+    let mut s = ObligationStore::new(init).unwrap();
+    let new = any_obligation();
+    let r = s.update(new, any_authority());
+    if !new.is_valid() {
+        assert!(r == UpdateResult::RejectedInvalid);
+        assert!(s.active() == init);
+    }
+    assert!(s.active().is_valid());
+}
+
+/// OBL-K03 — stale evidence falls back, never drops: with the lease expired
+/// the arbiter acts at least `Land` (never `Rtl`) for any other triggers and
+/// any prior latch, the obligation is unchanged, and once the lease is
+/// renewed a position outside it is still reported as a breach.
+#[kani::proof]
+fn verify_stale_evidence_falls_back() {
+    let init = any_obligation();
+    kani::assume(init.is_valid());
+    let s = ObligationStore::new(init).unwrap();
+    let ev = Evidence {
+        n: kani::any(),
+        e: kani::any(),
+        d: kani::any(),
+        battery_mv: kani::any(),
+        expires_at: kani::any(),
+    };
+    let now: u64 = kani::any();
+    kani::assume(!ev.is_fresh(now));
+    let mut a = FailsafeArbiter::new();
+    a.evaluate(any_triggers());
+    let mut t = any_triggers();
+    obligation_triggers(&s, &ev, now).apply(&mut t);
+    let act = a.evaluate(t);
+    assert!(act >= FailsafeAction::Land);
+    assert!(act != FailsafeAction::Rtl);
+    assert!(s.active() == init);
+    let renewed = Evidence {
+        expires_at: now.saturating_add(1),
+        ..ev
+    };
+    if now < u64::MAX {
+        let ft = obligation_triggers(&s, &renewed, now);
+        assert!(ft.geofence_breach == !init.contains(ev.n, ev.e, ev.d));
+        assert!(!ft.position_loss);
+    }
+}

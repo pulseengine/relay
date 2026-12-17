@@ -1,0 +1,32 @@
+artifacts:
+  - id: SWREQ-FALCON-FSAFE-P02
+    type: sw-req
+    title: "FSAFE-P02: an obligation may be tightened freely; relaxing it needs explicit authority"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      The vehicle's flight obligation (geofence box and low / critical battery
+      thresholds, relay-fsafe Obligation) shall change only through
+      ObligationStore::update. An update that is at least as strict as the
+      active obligation (box inside the old box, thresholds no lower) shall be
+      applied with or without authority. An update that relaxes any part of it
+      shall be applied only with Authority::Explicit. A malformed obligation
+      (min > max on any axis, critical above low) shall never be installed,
+      with or without authority. Safety handshakes, owner decision
+      D-20261217-handshakes, property (c). In relay the obligation is installed
+      only while disarmed, so this is the contract an in-flight updater must
+      meet.
+    tags: [falcon, failsafe, safety-handshake, obligation, kani]
+    fields:
+      req-type: safety
+      priority: must
+      verification-criteria: >
+        Kani OBL-K01 (no authority ⇒ the active obligation stays at least as
+        strict as before; a valid tightening is applied whatever the
+        authority) and OBL-K02 (an invalid obligation is never installed; the
+        active one stays valid), over all i32 boxes and u32 thresholds. Unit
+        tests: tightening applies, relaxing needs authority, lowering a battery
+        threshold is a relax, invalid never applies.
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001
