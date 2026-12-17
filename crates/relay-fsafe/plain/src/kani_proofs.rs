@@ -96,32 +96,94 @@ fn any_obligation() -> Obligation {
     }
 }
 
-/// Upper bound `lo + w` for any non-negative width `w`, saturated at i32::MAX: every
-/// `hi >= lo` is reachable (choose `w = hi - lo`, at most u32::MAX), so a
-/// valid box is built without a `kani::assume`.
-fn at_or_above(lo: i32) -> i32 {
-    let w: u32 = kani::any();
+// GENERATORS IN PLACE OF `kani::assume` (the trust ledger lets the assume
+// total only shrink). Each is a pure map whose image is EXACTLY the set the
+// assume allowed; OBL-GEN below proves both directions for every input.
+
+/// Box axis: `hi = lo + w`, computed in i64 (no overflow: |lo| < 2^31,
+/// w < 2^32) and clamped at i32::MAX. Image = { hi : lo <= hi <= i32::MAX }.
+fn hi_from(lo: i32, w: u32) -> i32 {
     (lo as i64 + w as i64).min(i32::MAX as i64) as i32
 }
 
+/// Battery: `low = critical + headroom`, saturating at u32::MAX.
+/// Image = { low : critical <= low }.
+fn low_from(critical: u32, headroom: u32) -> u32 {
+    critical.saturating_add(headroom)
+}
+
+/// Lease: `expires_at = now - k`, saturating at 0.
+/// Image = { e : e <= now } = exactly the stale leases (`!(now < e)`).
+fn stale_expiry(now: u64, k: u64) -> u64 {
+    now.saturating_sub(k)
+}
+
 /// Every valid obligation, by construction (min <= max per axis,
-/// critical <= low), with no `kani::assume`.
+/// critical <= low). Covers mark each boundary of the generated range.
 fn any_valid_obligation() -> Obligation {
     let min_n: i32 = kani::any();
     let min_e: i32 = kani::any();
     let min_d: i32 = kani::any();
     let critical: u32 = kani::any();
-    let headroom: u32 = kani::any();
-    Obligation {
+    let o = Obligation {
         min_n,
-        max_n: at_or_above(min_n),
+        max_n: hi_from(min_n, kani::any()),
         min_e,
-        max_e: at_or_above(min_e),
+        max_e: hi_from(min_e, kani::any()),
         min_d,
-        max_d: at_or_above(min_d),
-        low_batt_mv: critical.saturating_add(headroom),
+        max_d: hi_from(min_d, kani::any()),
+        low_batt_mv: low_from(critical, kani::any()),
         critical_batt_mv: critical,
+    };
+    kani::cover!(o.max_n == o.min_n, "GEN: max == min (empty width)");
+    kani::cover!(
+        o.max_n == i32::MAX && o.min_n < i32::MAX,
+        "GEN: max at the i32 limit"
+    );
+    kani::cover!(
+        o.min_n == i32::MIN && o.max_n == i32::MAX,
+        "GEN: full i32 span (width > i32::MAX)"
+    );
+    kani::cover!(o.low_batt_mv == o.critical_batt_mv, "GEN: low == critical");
+    kani::cover!(
+        o.low_batt_mv == u32::MAX && o.critical_batt_mv < u32::MAX,
+        "GEN: low at the u32 limit"
+    );
+    o
+}
+
+/// OBL-GEN — each generator's image equals the set the replaced assume
+/// allowed. Sound: every output is in the set. Complete: every member is the
+/// output for an explicit witness. Over all inputs, no assume.
+#[kani::proof]
+fn verify_generators_equal_assumed_sets() {
+    // Box axis: the assumed set was { (lo, hi) : lo <= hi }.
+    let lo: i32 = kani::any();
+    let hi: i32 = kani::any();
+    let w: u32 = kani::any();
+    assert!(hi_from(lo, w) >= lo);
+    if lo <= hi {
+        assert!(hi_from(lo, (hi as i64 - lo as i64) as u32) == hi);
     }
+    // Battery: the assumed set was { (critical, low) : critical <= low }.
+    let c: u32 = kani::any();
+    let l: u32 = kani::any();
+    let h: u32 = kani::any();
+    assert!(low_from(c, h) >= c);
+    if c <= l {
+        assert!(low_from(c, l - c) == l);
+    }
+    // Lease: the assumed set was { (e, now) : !(now < e) }.
+    let now: u64 = kani::any();
+    let e: u64 = kani::any();
+    let k: u64 = kani::any();
+    assert!(!(now < stale_expiry(now, k)));
+    if !(now < e) {
+        assert!(stale_expiry(now, now - e) == e);
+    }
+    kani::cover!(lo <= hi, "OBL-GEN: box witness branch reachable");
+    kani::cover!(c <= l, "OBL-GEN: battery witness branch reachable");
+    kani::cover!(!(now < e), "OBL-GEN: lease witness branch reachable");
 }
 
 fn any_authority() -> Authority {
@@ -207,9 +269,14 @@ fn verify_stale_evidence_falls_back() {
         e: kani::any(),
         d: kani::any(),
         battery_mv: kani::any(),
-        // Any expiry at or before `now`: exactly the stale leases.
-        expires_at: now.saturating_sub(kani::any()),
+        // Any expiry at or before `now`: exactly the stale leases (OBL-GEN).
+        expires_at: stale_expiry(now, kani::any()),
     };
+    kani::cover!(ev.expires_at == now, "OBL-K03: expiry == now (boundary)");
+    kani::cover!(
+        ev.expires_at == 0 && now == u64::MAX,
+        "OBL-K03: oldest expiry at the u64 limit"
+    );
     kani::cover!(
         init.is_valid() && !ev.is_fresh(now),
         "OBL-K03: valid obligation with stale lease reachable"

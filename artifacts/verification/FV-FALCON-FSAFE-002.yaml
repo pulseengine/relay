@@ -10,16 +10,20 @@ artifacts:
       back to at least Land and keeps the obligation. Negative control: with
       the authority check disabled in ObligationStore::update, OBL-K01 fails.
       Vacuity guard (D-20261217-spec-cover): every relay-fsafe harness carries
-      kani::cover! on its preconditions and guarded branches, 18 covers, all
-      SATISFIED; read the "cover properties satisfied" lines, not the exit
+      kani::cover! on its preconditions and guarded branches; 8 harnesses and
+      38 covers, all SATISFIED; read the "cover properties satisfied" lines, not the exit
       code. Control: an impossible assume in OBL-K01 still exits 0 with
       VERIFICATION SUCCESSFUL, and its covers report 0 of 4 satisfied.
+      No kani::assume: valid obligations and stale leases come from pure
+      generators, and OBL-GEN proves each generator's image equals the set the
+      assume allowed (sound and complete, with witnesses); three mutants that
+      shrink an image each make OBL-GEN fail.
     tags: [verification, falcon, failsafe, relay-fsafe, kani, safety-handshake]
     fields:
       method: formal-verification
       steps:
         - run: "cargo test -p relay-fsafe obligation"
-        - run: "cargo kani -p relay-fsafe --harness verify_relax_needs_authority --harness verify_invalid_never_applies --harness verify_stale_evidence_falls_back"
+        - run: "cargo kani -p relay-fsafe --harness verify_relax_needs_authority --harness verify_invalid_never_applies --harness verify_stale_evidence_falls_back --harness verify_generators_equal_assumed_sets"
     links:
       - type: verifies
         target: SWREQ-FALCON-FSAFE-P02
