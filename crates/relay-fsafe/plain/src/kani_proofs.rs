@@ -23,7 +23,9 @@ fn verify_evaluate_total() {
     if kani::any() {
         a.evaluate(any_triggers());
     }
-    let _ = a.evaluate(any_triggers());
+    let act = a.evaluate(any_triggers());
+    kani::cover!(act == FailsafeAction::None, "K01: quiet cycle reachable");
+    kani::cover!(act == FailsafeAction::Land, "K01: Land reachable");
 }
 
 /// FSAFE-K02 — most-severe-wins: the action is at least as severe as the action
@@ -33,6 +35,12 @@ fn verify_most_severe_wins() {
     let mut a = FailsafeArbiter::new();
     let t = any_triggers();
     let act = a.evaluate(t);
+    kani::cover!(t.offboard_stale && !t.rc_loss, "K02: Hold branch reachable");
+    kani::cover!(t.rc_loss && !t.position_loss, "K02: Rtl branch reachable");
+    kani::cover!(
+        t.critical_battery && t.rc_loss,
+        "K02: Land over Rtl reachable"
+    );
     if t.offboard_stale {
         assert!(act >= FailsafeAction::Hold);
     }
@@ -51,6 +59,8 @@ fn verify_latch_monotone() {
     let mut a = FailsafeArbiter::new();
     let first = a.evaluate(any_triggers());
     let second = a.evaluate(any_triggers());
+    kani::cover!(first == FailsafeAction::Land, "K03: latched Land reachable");
+    kani::cover!(second > first, "K03: escalation reachable");
     assert!(second >= first);
 }
 
@@ -61,7 +71,11 @@ fn verify_latch_monotone() {
 fn verify_no_blind_rtl() {
     let mut a = FailsafeArbiter::new();
     // Arbitrary prior history, then a cycle with position lost.
-    a.evaluate(any_triggers());
+    let prior = a.evaluate(any_triggers());
+    kani::cover!(
+        prior == FailsafeAction::Rtl,
+        "K04: prior Rtl latch reachable"
+    );
     let mut t = any_triggers();
     t.position_loss = true;
     let act = a.evaluate(t);
@@ -100,7 +114,25 @@ fn verify_relax_needs_authority() {
     let mut s = ObligationStore::new(init).unwrap();
     let new = any_obligation();
     let auth = any_authority();
+    kani::cover!(
+        init.is_valid(),
+        "OBL-K01: valid initial obligation reachable"
+    );
+    kani::cover!(
+        auth == Authority::None && new.is_valid() && !new.at_least_as_strict_as(&init),
+        "OBL-K01: unauthorized valid relax reachable"
+    );
+    kani::cover!(
+        new.is_valid() && new.at_least_as_strict_as(&init) && new != init,
+        "OBL-K01: strict tightening reachable"
+    );
     let r = s.update(new, auth);
+    kani::cover!(
+        auth == Authority::Explicit
+            && r == UpdateResult::Applied
+            && !new.at_least_as_strict_as(&init),
+        "OBL-K01: authorized relax applied"
+    );
     if auth == Authority::None {
         assert!(s.active().at_least_as_strict_as(&init));
     }
@@ -118,7 +150,16 @@ fn verify_invalid_never_applies() {
     kani::assume(init.is_valid());
     let mut s = ObligationStore::new(init).unwrap();
     let new = any_obligation();
-    let r = s.update(new, any_authority());
+    let auth = any_authority();
+    kani::cover!(
+        init.is_valid(),
+        "OBL-K02: valid initial obligation reachable"
+    );
+    kani::cover!(
+        !new.is_valid() && auth == Authority::Explicit,
+        "OBL-K02: invalid update with authority reachable"
+    );
+    let r = s.update(new, auth);
     if !new.is_valid() {
         assert!(r == UpdateResult::RejectedInvalid);
         assert!(s.active() == init);
@@ -144,8 +185,24 @@ fn verify_stale_evidence_falls_back() {
     };
     let now: u64 = kani::any();
     kani::assume(!ev.is_fresh(now));
+    kani::cover!(
+        init.is_valid() && !ev.is_fresh(now),
+        "OBL-K03: valid obligation with stale lease reachable"
+    );
+    kani::cover!(
+        now < u64::MAX && !init.contains(ev.n, ev.e, ev.d),
+        "OBL-K03: renewed-lease breach branch reachable"
+    );
+    kani::cover!(
+        now < u64::MAX && init.contains(ev.n, ev.e, ev.d),
+        "OBL-K03: renewed-lease inside branch reachable"
+    );
     let mut a = FailsafeArbiter::new();
-    a.evaluate(any_triggers());
+    let prior = a.evaluate(any_triggers());
+    kani::cover!(
+        prior == FailsafeAction::Rtl,
+        "OBL-K03: prior Rtl latch reachable"
+    );
     let mut t = any_triggers();
     obligation_triggers(&s, &ev, now).apply(&mut t);
     let act = a.evaluate(t);

@@ -9,6 +9,11 @@ artifacts:
       authority, OBL-K02 invalid never applies, OBL-K03 stale evidence falls
       back to at least Land and keeps the obligation. Negative control: with
       the authority check disabled in ObligationStore::update, OBL-K01 fails.
+      Vacuity guard (D-20261217-spec-cover): every relay-fsafe harness carries
+      kani::cover! on its preconditions and guarded branches, 18 covers, all
+      SATISFIED; read the "cover properties satisfied" lines, not the exit
+      code. Control: an impossible assume in OBL-K01 still exits 0 with
+      VERIFICATION SUCCESSFUL, and its covers report 0 of 4 satisfied.
     tags: [verification, falcon, failsafe, relay-fsafe, kani, safety-handshake]
     fields:
       method: formal-verification
