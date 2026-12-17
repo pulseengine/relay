@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-FALCON-FSAFE-P03
     type: sw-req
     title: "FSAFE-P03: stale obligation evidence triggers the fallback and never drops the obligation"
-    status: implemented
+    status: verified
     release: falcon-v1.145.0
     description: >
       The evidence that an obligation holds (position and battery) shall be

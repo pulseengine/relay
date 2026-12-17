@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-FALCON-FSAFE-P02
     type: sw-req
     title: "FSAFE-P02: an obligation may be tightened freely; relaxing it needs explicit authority"
-    status: implemented
+    status: verified
     release: falcon-v1.145.0
     description: >
       The vehicle's flight obligation (geofence box and low / critical battery
