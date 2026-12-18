@@ -13,8 +13,9 @@ artifacts:
       16f6bec): jess passes non-Explicit authority only, so tighten-only, until
       an authenticated operator-command type exists; no jess component issues
       Authority::Explicit, and authentication is draft SSC-002 with no relay-sec
-      call sites. Whether an in-flight relax is wanted at all is an open owner
-      question. relay's side of the contract is
+      call sites. The owner decided tighten-only (card 2490d1, 2026-12-18):
+      no in-flight relax is wanted, so Authority::Explicit has no flight-path
+      caller; a relax stays a disarmed-only operation. relay's side of the contract is
       SWREQ-FALCON-FSAFE-P02 (tighten free, relax needs authority) and
       SWREQ-FALCON-FSAFE-P03 (stale evidence falls back, never drops). Today
       relay changes obligations only while disarmed; the seam is the contract

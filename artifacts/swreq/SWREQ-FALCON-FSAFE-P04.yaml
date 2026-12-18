@@ -1,0 +1,30 @@
+artifacts:
+  - id: SWREQ-FALCON-FSAFE-P04
+    type: sw-req
+    title: "FSAFE-P04: while an in-flight obligation change is pending, the vehicle enforces the intersection of the old and new obligation"
+    status: draft
+    description: >
+      Deferred, not scheduled. If relay ever accepts an obligation change while
+      airborne, then between the moment the new obligation is proposed and the
+      moment it is acknowledged as active, relay-fsafe shall enforce old ∩ new
+      (the stricter bound on every field), so no point is admitted that either
+      side forbids. Today relay changes obligations only while disarmed, and the
+      owner kept it that way (card ca2d19, option "drop", 2026-12-18): this
+      property is recorded so the gap is visible, and is not built, until an
+      in-flight change path exists. Property (a) of owner decision
+      D-20261217-handshakes; (b) and (c) are SWREQ-FALCON-FSAFE-P03 and
+      SWREQ-FALCON-FSAFE-P02.
+    tags: [falcon, obligation, safety-handshake, deferred]
+    fields:
+      req-type: functional
+      priority: could
+      verification-criteria: >
+        A Kani harness over an arbitrary valid old obligation, an arbitrary valid
+        new one and an arbitrary evidence sample proves that the triggers raised
+        while the change is pending equal those of the intersection obligation,
+        with covers on a point inside old but outside new and vice versa.
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001
+      - type: refines
+        target: SWREQ-FALCON-FSAFE-P02
