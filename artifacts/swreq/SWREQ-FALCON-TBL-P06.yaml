@@ -1,0 +1,34 @@
+artifacts:
+  - id: SWREQ-FALCON-TBL-P06
+    type: sw-req
+    title: "TBL-P06: a table buffer is activated only after a validate whose CRC-32 matches its contents"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      relay-tbl shall stage a loaded table in the inactive buffer without
+      marking it validated. Only validate(name_hash, expected_crc), whose
+      CRC-32 (IEEE 802.3, reflected 0xEDB88320) over the staged bytes equals
+      the expected CRC, shall mark it validated, and activate shall refuse an
+      unvalidated buffer. Activate shall clear the validated flag of the
+      buffer it retires, so swapping back needs a fresh validate. Before this
+      change, load marked the buffer validated after only a size check, so
+      the activate check could never refuse. Owner card 691ff3 (option all3,
+      2026-12-18), item 1.
+    tags: [falcon, table-services, double-buffer, integrity, verus, kani]
+    fields:
+      req-type: safety
+      priority: must
+      verification-criteria: >
+        Kani TBL-K03 verify_activate_needs_matching_validate over symbolic
+        table bytes and a symbolic expected CRC: load alone leaves activate
+        refused; activate succeeds exactly when the preceding validate
+        succeeded; a retired buffer is refused until revalidated. Its three
+        covers are SATISFIED. Unit tests in relay-tbl pin the CRC-32 check
+        value ("123456789" -> 0xCBF43926) and the wrong-CRC, reload and
+        retire cases. Verus verifies the new crc32, validate, load and
+        activate against the registry invariant (no new external_body).
+    links:
+      - type: derives-from
+        target: SYSREQ-TBL-001
+      - type: refines
+        target: SWREQ-TBL-P04

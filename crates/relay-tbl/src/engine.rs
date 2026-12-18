@@ -9,6 +9,10 @@
 //!   TBL-P03: load writes to inactive buffer only
 //!   TBL-P04: activate swaps active/inactive buffer index
 //!   TBL-P05: table_count bounded by MAX_TABLES
+//!   TBL-P06: load stages the inactive buffer unvalidated; only validate
+//!            with the buffer's CRC-32 sets it validated
+//!   TBL-P07: activate clears the validated flag of the buffer it retires,
+//!            so every activation needs a fresh validate
 //!
 //! NO async, NO alloc, NO trait objects, NO closures.
 
@@ -21,6 +25,41 @@ pub const MAX_TABLES: usize = 32;
 
 /// Maximum size of a single table buffer in bytes.
 pub const MAX_TABLE_SIZE: usize = 256;
+
+/// CRC-32 (IEEE 802.3, reflected, polynomial 0xEDB88320, init and final XOR
+/// 0xFFFFFFFF) over the first `len` bytes of a table buffer. Check value:
+/// "123456789" -> 0xCBF43926.
+pub fn crc32(buf: &[u8; MAX_TABLE_SIZE], len: u32) -> (result: u32)
+    requires
+        len as usize <= MAX_TABLE_SIZE,
+{
+    let mut crc: u32 = 0xFFFF_FFFF;
+    let mut i: usize = 0;
+    while i < len as usize
+        invariant
+            0 <= i <= len as usize,
+            len as usize <= MAX_TABLE_SIZE,
+        decreases
+            len as usize - i,
+    {
+        crc = crc ^ (buf[i] as u32);
+        let mut k: u32 = 0;
+        while k < 8
+            invariant
+                0 <= k <= 8,
+                i < len as usize,
+                len as usize <= MAX_TABLE_SIZE,
+            decreases
+                8 - k,
+        {
+            let mask: u32 = if crc & 1 == 1 { 0xEDB8_8320 } else { 0 };
+            crc = (crc >> 1) ^ mask;
+            k = k + 1;
+        }
+        i = i + 1;
+    }
+    crc ^ 0xFFFF_FFFF
+}
 
 /// Result type for table operations.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -232,14 +271,58 @@ impl TableRegistry {
             [updated.sizes[0], data_len as u32]
         };
 
+        // TBL-P06: a freshly loaded buffer is staged, not validated.
         updated.validated = if inactive == 0 {
-            [true, updated.validated[1]]
+            [false, updated.validated[1]]
         } else {
-            [updated.validated[0], true]
+            [updated.validated[0], false]
         };
 
         self.tables.set(table_idx as usize, updated);
         TblResult::Success
+    }
+
+    // =================================================================
+    // validate (TBL-P06)
+    // =================================================================
+
+    /// Validate the staged (inactive) buffer against the CRC-32 the loader
+    /// supplies. Sets the buffer validated only on a match; a mismatch leaves
+    /// it unvalidated. Returns Success on a match, ValidationFailed on a
+    /// mismatch, NotFound if the table is not registered.
+    pub fn validate(&mut self, name_hash: u32, expected_crc: u32) -> (result: TblResult)
+        requires
+            old(self).inv(),
+        ensures
+            self.inv(),
+            self.count_spec() == old(self).count_spec(),
+    {
+        let table_idx = self.find_table(name_hash);
+        if table_idx as usize >= MAX_TABLES {
+            return TblResult::NotFound;
+        }
+        if table_idx >= self.table_count {
+            return TblResult::NotFound;
+        }
+
+        let entry = self.tables[table_idx as usize];
+        let inactive: usize = if entry.active_buf == 0 { 1 } else { 0 };
+        let size = entry.sizes[inactive];
+        let buf = entry.buffers[inactive];
+        let ok = crc32(&buf, size) == expected_crc;
+
+        let mut updated = entry;
+        updated.validated = if inactive == 0 {
+            [ok, updated.validated[1]]
+        } else {
+            [updated.validated[0], ok]
+        };
+        self.tables.set(table_idx as usize, updated);
+        if ok {
+            TblResult::Success
+        } else {
+            TblResult::ValidationFailed
+        }
     }
 
     // =================================================================
@@ -273,6 +356,13 @@ impl TableRegistry {
         // TBL-P04: swap active buffer index
         let mut updated = entry;
         updated.active_buf = inactive as u8;
+        // TBL-P07: the retired buffer needs a fresh validate before it can
+        // be activated again.
+        updated.validated = if inactive == 0 {
+            [updated.validated[0], false]
+        } else {
+            [false, updated.validated[1]]
+        };
         self.tables.set(table_idx as usize, updated);
         TblResult::Success
     }
