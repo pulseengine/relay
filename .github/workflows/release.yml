@@ -564,10 +564,25 @@ jobs:
       # at release time — the component is validated (run-stabilization < 0.1,
       # run-position-hold < 0.6) before it ships, not just built. (Per review:
       # install, don't skip — the skip in build-components.sh is only a fallback.)
-      - name: Install wasmtime
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
-        with:
-          tool: wasmtime
+      #
+      # Pinned by version and sha256, not through taiki-e/install-action: its
+      # v2.90.8 manifest resolves `wasmtime` to 51.0.0, which is affected by
+      # RUSTSEC-2026-0691/0692/0693, and no taiki-e release ships 51.0.2 yet.
+      # Same download and check as p3-wasmtime.yml; keep the two pins equal.
+      - name: Install wasmtime (sha256-pinned)
+        shell: bash
+        env:
+          WASMTIME_VERSION: v51.0.2
+          WASMTIME_SHA256: e612cc8230a5c48671944e35d5f49ebe485c4280ab5caed201ec52b6e5f6ebfe
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/wasmtime"; mkdir -p "$d"; cd "$d"
+          w="wasmtime-${WASMTIME_VERSION}-x86_64-linux.tar.xz"
+          curl -fsSL -o "$w" "https://github.com/bytecodealliance/wasmtime/releases/download/${WASMTIME_VERSION}/$w"
+          echo "${WASMTIME_SHA256}  $w" | sha256sum -c -
+          tar -xJf "$w"
+          echo "$d/wasmtime-${WASMTIME_VERSION}-x86_64-linux" >> "$GITHUB_PATH"
+          "$d/wasmtime-${WASMTIME_VERSION}-x86_64-linux/wasmtime" --version
 
       - name: Build the falcon component bundle + sign + attach + guard
         working-directory: relay
