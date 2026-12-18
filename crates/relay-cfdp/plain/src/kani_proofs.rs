@@ -14,7 +14,7 @@ fn verify_transaction_bounded() {
     let mut table = TransactionTable::new();
     let file_size: u32 = kani::any();
     let max_retransmit: u32 = kani::any();
-    let id = table.begin_send(file_size, max_retransmit);
+    let id = table.begin_send(file_size, 0xC0FF_EE00, max_retransmit);
     assert!(id.is_some());
     assert!(table.count as usize <= MAX_TRANSACTIONS);
 }
@@ -25,7 +25,9 @@ fn verify_state_valid() {
     let mut table = TransactionTable::new();
     let file_size: u32 = kani::any();
     let max_retransmit: u32 = kani::any();
-    let id = table.begin_send(file_size, max_retransmit).unwrap();
+    let id = table
+        .begin_send(file_size, 0xC0FF_EE00, max_retransmit)
+        .unwrap();
 
     // Drive one ACK transition
     let result = table.process_ack(id);
@@ -48,9 +50,54 @@ fn verify_no_panic() {
     let mut table = TransactionTable::new();
     let file_size: u32 = kani::any();
     let max_retransmit: u32 = kani::any();
-    if let Some(id) = table.begin_send(file_size, max_retransmit) {
+    if let Some(id) = table.begin_send(file_size, 0xC0FF_EE00, max_retransmit) {
         let _ = table.process_ack(id);
         let _ = table.tick(id);
         let _ = table.get_state(id);
+    }
+}
+
+/// CFDP-P05: over any sequence of five events (ACK, tick, NAK, or a Finished
+/// report with a symbolic checksum), a send enters Finished only on the step
+/// that delivered a Finished report whose checksum equals the file checksum
+/// given to begin_send. A mismatching report in EofSent cancels it. Covers
+/// check that both the matching finish and the mismatch cancel are reached.
+#[kani::proof]
+#[kani::unwind(6)]
+fn verify_finished_needs_matching_checksum() {
+    let mut table = TransactionTable::new();
+    let file_checksum: u32 = kani::any();
+    let id = table.begin_send(4, file_checksum, 1).unwrap();
+    let mut step = 0;
+    while step < 5 {
+        let before = table.get_state(id).unwrap();
+        let ev: u8 = kani::any();
+        let reported: u32 = kani::any();
+        let mut finished_report = false;
+        match ev % 4 {
+            0 => {
+                table.process_ack(id);
+            }
+            1 => {
+                table.tick(id);
+            }
+            2 => {
+                table.process_nak(id, 0, 1);
+            }
+            _ => {
+                table.process_finished(id, reported);
+                finished_report = true;
+            }
+        }
+        let after = table.get_state(id).unwrap();
+        if after == TransactionState::Finished && before != TransactionState::Finished {
+            assert!(finished_report && reported == file_checksum);
+            kani::cover!(true, "finished on a matching checksum");
+        }
+        if finished_report && before == TransactionState::EofSent && reported != file_checksum {
+            assert_eq!(after, TransactionState::Cancelled);
+            kani::cover!(true, "mismatch cancelled");
+        }
+        step += 1;
     }
 }

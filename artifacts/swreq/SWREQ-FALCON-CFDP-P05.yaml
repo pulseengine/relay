@@ -1,0 +1,29 @@
+artifacts:
+  - id: SWREQ-FALCON-CFDP-P05
+    type: sw-req
+    title: "CFDP-P05: a file send finishes only when the receiver reports the checksum carried in the EOF"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      relay-cfdp shall carry the file checksum given to begin_send in the
+      transaction's EOF checksum, and shall enter Finished only on
+      process_finished(id, receiver_checksum) in EofSent with
+      receiver_checksum equal to it. A different reported checksum in EofSent
+      shall cancel the transaction. An ACK of the EOF alone shall not finish
+      it. Before this change eof_checksum was always 0 and never compared, and
+      an ACK in EofSent finished the send. Owner card 691ff3 (option all3,
+      2026-12-18), item 2.
+    tags: [falcon, cfdp, integrity, verus, kani]
+    fields:
+      req-type: safety
+      priority: must
+      verification-criteria: >
+        Kani CFDP-K04 verify_finished_needs_matching_checksum over any five
+        events (ACK, tick, NAK, Finished with a symbolic checksum) and a
+        symbolic file checksum: Finished is entered only on a matching
+        Finished report, and a mismatch in EofSent cancels; both covers
+        SATISFIED. The relay-cfdp transition test enumerates 9 x 5^6 event
+        sequences including matching and mismatching Finished reports.
+    links:
+      - type: derives-from
+        target: SYSREQ-CFDP-001
