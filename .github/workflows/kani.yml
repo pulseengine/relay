@@ -242,11 +242,14 @@ jobs:
         uses: model-checking/kani-github-action@69d357bade1eb7b32bc3fc3d5c3d173c5bfa5237 # v1
         with:
           kani-version: '0.67.0'
+          # relay-fsafe proves once, in the cover-check step below, which
+          # captures the log; here the action only installs Kani for it.
+          command: ${{ matrix.engine == 'relay-fsafe' && 'true' || 'cargo-kani' }}
           working-directory: crates/${{ matrix.engine }}
       # COVER CHECK (D-20261217-spec-cover pilot, relay-fsafe only). Kani exits
       # 0 with VERIFICATION:- SUCCESSFUL even when a harness's assumes exclude
-      # every input, so the step above can pass on a vacuous proof. Re-run the
-      # leg with its log captured and require every harness to verify and to
+      # every input, so a plain run can pass on a vacuous proof. Run the leg
+      # once, here, with its log captured and require every harness to verify and to
       # carry at least one kani::cover, all SATISFIED (tools/kani-cover-check).
       # Controls in that crate: an impossible assume and an empty log fail.
       # Other legs join as their harnesses gain covers.
