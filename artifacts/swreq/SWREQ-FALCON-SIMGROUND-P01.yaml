@@ -1,0 +1,37 @@
+artifacts:
+  - id: SWREQ-FALCON-SIMGROUND-P01
+    type: sw-req
+    title: "SIMGROUND-P01 — the simulated ground holds a standing vehicle"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      With ground contact on, the analytic vehicle models (falcon-core
+      SimBackend, falcon-plant MockPhysics) shall hold a standing vehicle in
+      place against any sideways force below the friction limit (coefficient
+      times normal force). A vehicle standing in the wind shall not move, and
+      its estimated attitude shall stay level.
+
+      WHY. The models stopped only the fall on ground contact, so a vehicle
+      standing in the wind slid.
+
+      SCOPE. Only the simulated vehicle changes. The estimator, the control and
+      the supervisor do not.
+
+      LIMITS OF THE MODEL. The coefficient of 0.6 is an assumption. The legs are
+      not modelled: the ground does not stop a rotation, so tipping over at
+      touchdown cannot be shown with these models.
+
+      EFFECT ON EXISTING TESTS (2026-12-19): 27 of them fly a different path,
+      mostly a shorter slide after touchdown; all pass on both models.
+    tags: [falcon, simulation, ground]
+    fields:
+      req-type: functional
+      priority: must
+      verification-criteria: >
+        falcon-core tests/ground_friction.rs: 10 s in 5 and 12 m/s of wind, no
+        movement and a tilt error below 1e-4 rad; a force just above the
+        friction limit moves the vehicle. falcon-plant: a sliding vehicle stops
+        after v2/(2 mu g). All three fail without friction.
+    links:
+      - type: derives-from
+        target: SYSREQ-FALCON-016
