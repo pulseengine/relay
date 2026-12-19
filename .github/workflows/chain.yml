@@ -20,6 +20,7 @@ on:
       - "wit/falcon-cascade/**"
       - "scripts/build-components.sh"
       - "scripts/chain-walk.rs"
+      - "tools/wit-import-allowlist/**"
       - "varve.toml"
       - "varve-realms.toml"
       - ".github/workflows/chain.yml"
@@ -31,6 +32,7 @@ on:
       - "wit/falcon-cascade/**"
       - "scripts/build-components.sh"
       - "scripts/chain-walk.rs"
+      - "tools/wit-import-allowlist/**"
       - "varve.toml"
       - "varve-realms.toml"
       - ".github/workflows/chain.yml"
@@ -98,6 +100,18 @@ jobs:
           set -euo pipefail
           bash scripts/build-components.sh ci
           ls -l dist/falcon-components-vci/falcon-cascade-vci.wasm
+
+      # Owner card 691ff3 item 3 (SWREQ-FALCON-IMPORTS-P01): each built component
+      # may import only what tools/wit-import-allowlist/allowlist.txt names for
+      # it. The tests include a planted extra import and an empty input, both of
+      # which must fail.
+      - name: Component import allow-list
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --quiet --manifest-path tools/wit-import-allowlist/Cargo.toml
+          cargo run --locked --quiet --manifest-path tools/wit-import-allowlist/Cargo.toml -- \
+            tools/wit-import-allowlist/allowlist.txt dist/falcon-components-vci
 
       - name: chain-walk self-test (planted logs)
         shell: bash

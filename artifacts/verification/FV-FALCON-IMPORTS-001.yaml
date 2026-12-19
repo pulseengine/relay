@@ -1,0 +1,21 @@
+artifacts:
+  - id: FV-FALCON-IMPORTS-001
+    type: sw-verification
+    title: "Component import allow-list: tool tests + the CI build check"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      Verifies SWREQ-FALCON-IMPORTS-P01. 10 unit tests, including the
+      planted-import negative control (a component importing
+      wasi:cli/environment@0.2.0 and a bare func `log` fails with both
+      named) and the empty-input control. The CI step in chain.yml runs the
+      tests and then checks the seven built components against
+      allowlist.txt.
+    tags: [verification, falcon, wit, imports, ci-gate]
+    fields:
+      method: automated-test
+      steps:
+        - run: "cargo test --manifest-path tools/wit-import-allowlist/Cargo.toml"
+    links:
+      - type: verifies
+        target: SWREQ-FALCON-IMPORTS-P01

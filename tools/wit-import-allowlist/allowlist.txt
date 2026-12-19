@@ -1,0 +1,13 @@
+# Top-level imports each published falcon component may have.
+# Format: <component> <import>, one allowed import per line; "<component> -"
+# means the component may import nothing. Exact names, versions included.
+# Checked by tools/wit-import-allowlist against scripts/build-components.sh
+# output. Changing a line here is a reviewed change to what the host must
+# provide to that component.
+falcon-flight     -
+falcon-cascade    pulseengine:falcon-cascade/types@0.13.0
+falcon-iekf       pulseengine:falcon-cascade/types@0.13.0
+falcon-attitude   pulseengine:falcon-cascade/types@0.13.0
+falcon-rate       pulseengine:falcon-cascade/types@0.13.0
+falcon-position   pulseengine:falcon-cascade/types@0.13.0
+falcon-mixer      pulseengine:falcon-cascade/types@0.13.0
