@@ -125,7 +125,8 @@ fn bench_cfdp(c: &mut Criterion) {
     let mut table = TransactionTable::new();
     let txn = table
         .begin_send(
-            /* file_size */ 65_536, /* max_retransmit */ 1_000_000,
+            /* file_size */ 65_536, /* file_checksum */ 0,
+            /* max_retransmit */ 1_000_000,
         )
         .expect("transaction slot available");
 

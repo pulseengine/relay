@@ -9,6 +9,8 @@
 //!   CFDP-P02: Retransmit count bounded by max_retransmit
 //!   CFDP-P03: bytes_sent <= file_size
 //!   CFDP-P04: Transaction count bounded by MAX_TRANSACTIONS
+//!   CFDP-P05: a send finishes only when the receiver reports the file
+//!             checksum carried in the EOF; a mismatch cancels it
 //!
 //! NO async, NO alloc, NO trait objects, NO closures.
 
@@ -201,7 +203,12 @@ impl TransactionTable {
 
     /// Begin a new file send transaction.
     /// Returns the transaction ID (slot index) or None if table is full.
-    pub fn begin_send(&mut self, file_size: u32, max_retransmit: u32) -> (result: Option<u32>)
+    pub fn begin_send(
+        &mut self,
+        file_size: u32,
+        file_checksum: u32,
+        max_retransmit: u32,
+    ) -> (result: Option<u32>)
         requires
             old(self).inv(),
         ensures
@@ -219,7 +226,7 @@ impl TransactionTable {
             state: TransactionState::Idle,
             file_size,
             bytes_sent: 0,
-            eof_checksum: 0,
+            eof_checksum: file_checksum,
             retransmit_count: 0,
             max_retransmit,
         };
@@ -277,11 +284,8 @@ impl TransactionTable {
                 result.add_action(CfdpAction::SendEof);
             },
             TransactionState::EofSent => {
-                // ACK of EOF -> finished
-                let mut updated = txn;
-                updated.state = TransactionState::Finished;
-                self.transactions.set(idx as usize, updated);
-                result.add_action(CfdpAction::Complete);
+                // ACK of EOF: the receiver has the EOF. The send finishes only
+                // on its Finished report with a matching checksum (CFDP-P05).
             },
             TransactionState::Finished => {
                 // Already done, no action
@@ -291,6 +295,47 @@ impl TransactionTable {
             },
         }
 
+        result
+    }
+
+    // =================================================================
+    // process_finished (CFDP-P05)
+    // =================================================================
+
+    /// Process the receiver's Finished PDU, which reports the checksum the
+    /// receiver computed over the delivered file. In EofSent, a checksum equal
+    /// to the one carried in the EOF finishes the send (Complete); any other
+    /// checksum cancels it (Cancel). In every other state it is ignored.
+    pub fn process_finished(&mut self, transaction_id: u32, receiver_checksum: u32) -> (result:
+        CfdpResult)
+        requires
+            old(self).inv(),
+        ensures
+            self.inv(),
+            self.count_spec() == old(self).count_spec(),
+            result.action_count as usize <= MAX_ACTIONS,
+    {
+        let mut result = CfdpResult::new();
+        let idx = self.find_transaction(transaction_id);
+        if idx as usize >= MAX_TRANSACTIONS || idx >= self.count {
+            return result;
+        }
+
+        let txn = self.transactions[idx as usize];
+        if txn.state != TransactionState::EofSent {
+            return result;
+        }
+
+        let mut updated = txn;
+        if receiver_checksum == txn.eof_checksum {
+            updated.state = TransactionState::Finished;
+            self.transactions.set(idx as usize, updated);
+            result.add_action(CfdpAction::Complete);
+        } else {
+            updated.state = TransactionState::Cancelled;
+            self.transactions.set(idx as usize, updated);
+            result.add_action(CfdpAction::Cancel);
+        }
         result
     }
 

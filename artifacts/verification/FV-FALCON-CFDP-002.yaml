@@ -1,0 +1,23 @@
+artifacts:
+  - id: FV-FALCON-CFDP-002
+    type: sw-verification
+    title: "CFDP checksum enforcement: relay-cfdp unit tests + Kani CFDP-K04"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      Verifies SWREQ-FALCON-CFDP-P05. Kani CFDP-K04
+      verify_finished_needs_matching_checksum, 2 of 2 covers SATISFIED.
+      Negative control: with an ACK in EofSent finishing the send again,
+      CFDP-K04 fails. Unit tests: matching Finished completes, a mismatch
+      cancels and cannot be revived, a Finished before EOF is ignored, and the
+      transition test over 9 x 5^6 sequences never skips a state. No
+      kani::assume added.
+    tags: [verification, falcon, cfdp, kani]
+    fields:
+      method: formal-verification
+      steps:
+        - run: "cargo test -p relay-cfdp"
+        - run: "cargo kani -p relay-cfdp --harness verify_finished_needs_matching_checksum"
+    links:
+      - type: verifies
+        target: SWREQ-FALCON-CFDP-P05
