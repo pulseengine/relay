@@ -5,6 +5,9 @@ artifacts:
     status: verified
     release: falcon-v1.140.0
     description: >
+      STATUS IS `verified`, promoted by #552 (2026-10-09) together with
+      FV-FALCON-HOLD-001. The passage that follows is history.
+
       *** DEMOTED verified -> implemented ON 2026-10-09, IN PLACE, RELEASE
       UNCHANGED — same treatment and same maintainer decision as
       FV-FALCON-HOLD-001. *** #546 tightened the gz verdict's bars and this

@@ -5,6 +5,9 @@ artifacts:
     status: verified
     release: falcon-v1.140.0
     description: >
+      STATUS IS `verified`, promoted by #552 (2026-10-09) after three gz runs
+      against the tightened bars. The passage that follows is history.
+
       *** DEMOTED verified -> implemented ON 2026-10-09, IN PLACE, RELEASE
       UNCHANGED. *** #546 tightened the bars this artifact pins: the gz verdict's
       `rms_steady` went 1.0 -> 0.5 and `peak_horiz` went 2.0 -> 1.0, so step 10's

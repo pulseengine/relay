@@ -5,6 +5,12 @@ artifacts:
     status: implemented
     release: falcon-v1.114.0
     description: >
+      NOTE 2026-12-22 (Gazebo, lost rotor): this model cannot stay up on two rotors.
+      4 x 8.55 N at full command against 2.04 kg is a thrust/weight of about 1.7, so
+      the two rotors left after a loss carry at most 0.85 of the weight. A descent
+      is expected whatever the control does. This does not explain the undetected
+      losses, and no trace was taken to show how much of the tilt it explains.
+
       DEMOTED verified -> implemented on 2026-09-23 by maintainer decision
       (#479), because THIS ARTIFACT'S OWN FALSIFICATION CONDITION IS MET.
       Its closing line reads: "wrong if a single-rotor-out from a settled

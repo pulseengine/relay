@@ -3,7 +3,7 @@ artifacts:
     type: sw-req
     title: "CONSUMER-P01 — Each release candidate is built and tested by its consumers before the tag"
     status: proposed
-    release: falcon-v1.145.0  # moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
+    release: falcon-v1.146.0  # moved from v1.145 (owner 2026-12-22); before: moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
     description: >
       A relay CI job builds and tests wohl's ten relay crates (lc, sc, sch, hs,
       ds, hk, tbl, cs, to, ccsds), including wohl's Bazel relay_src build, and

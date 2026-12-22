@@ -5,6 +5,10 @@ artifacts:
     status: verified
     release: falcon-v1.117.0
     description: >
+      NOTE 2026-12-22: the rotor-out results depend on SimBackend at fast spin,
+      where its first-order rotation step was found to be wrong. They are being
+      repeated with an exact step. Status unchanged until then.
+
       Verifies FAULT-P04 — the ALTITUDE half of the rotor-out story that the
       v1.114 attitude campaign deliberately reported-but-did-not-gate. Three
       implementation pieces, each forced by an oracle or the real plant:

@@ -2,9 +2,15 @@ artifacts:
   - id: FV-FALCON-FAULT-004
     type: sw-verification
     title: "Single-rotor-out FDI noise-robustness — lag-modelled, command-aligned residual + roll/pitch gate + 0.3 s spin-up guard + spin-up stall check (v1.115, #609 f17/f18)"
-    status: verified
+    status: implemented
     release: falcon-v1.115.0
     description: >
+      STATUS CORRECTED verified -> implemented 2026-12-22. #731 (2026-11-25)
+      set `verified` because every step passed. The evidence still meets this
+      artifact's own falsification clause (known limit (a) below), and the
+      decision of 2026-11-04 keeps it implemented until that case is fixed or
+      real ESC startup data shows it does not occur.
+
       Verifies FAULT-P03. The v1.114 dispersed full-loop campaign surfaced that
       the single-rotor-out FDI, under heavier sensor noise, FALSE-ISOLATED a
       healthy rotor and sometimes never isolated the dead one. Root cause (found

@@ -74,7 +74,7 @@ artifacts:
       FALCON-TRACE-P01 was implemented by #735; its two rivet-query steps
       both execute.
 
-      RESIDUAL, 57, named per criterion (b)/(c), plus this requirement,
+      RESIDUAL, 58, named per criterion (b)/(c), plus this requirement,
       which has no verifier yet:
       32, every verifier step is absent or needs a tool the gate does not run (bazel, spar, wasmtime, meld, cosign, gz, renode, cargo kani marked bench-only): CCSDS-P01, CI-P01, CS-P01, DS-P01, FALCON-MELD-P01, FALCON-OCI-P01, FALCON-PERF-P01, FALCON-SIM-P04, FALCON-WASMCM-P01, FALCON-WIT-P01, FM-P01, HK-P01, MD-P01, MM-P01, RELAY-STREAM-P01, RELAY-STREAM-P02, RELAY-STREAM-P03, RELAY-STREAM-P04, RELAY-STREAM-P05, RELAY-STREAM-P06, RELAY-STREAM-P07, RELAY-STREAM-P08, RELAY-STREAM-P09, RELAY-STREAM-P10, RELAY-STREAM-P11, RELAY-STREAM-P12, RELAY-STREAM-P13, RELAY-STREAM-P14, SCA-P01, TBL-P01, TO-P01, TRANSPORT-P01.
       8, a verifier step is skipped as bench-only, so the gate never executes the substance: FALCON-OCI-P06, FALCON-OCI-P08, FALCON-SPLIT-P01, FALCON-TARGET-P01, FALCON-WASMCM-P02, FALCON-WASMEQ-P01, FALCON-WASMEQ-P03, RELAY-SUPPLY-P01.
@@ -84,6 +84,7 @@ artifacts:
       1, its Verus step is credited to the Verus gate, not executed by the verification gate: RELAY-VGATE-P03.
       4, a Kani step is credited to the Kani gate, not executed by the verification gate (relay-bp S1): RELAY-BP-P01, RELAY-BP-P03, RELAY-BP-P04, RELAY-BP-P07.
       2, every step passes but the steps do not discharge the stated criterion (relay-bp S1): RELAY-BP-P05 (criterion names a Kani round-trip and a differential against hardy-bpv7, bp7 and minicbor; the steps are unit and property tests), RELAY-BP-P06 (criterion names Wireshark ipn_3comp and eid_schemes captures downloaded in CI; nothing fetches them).
+      1, every step passes but its own criterion is not met, set back to `implemented` on 2026-12-22 (a working rotor whose motor takes about 300 ms to start can still be taken for a broken one): FALCON-FAULT-P03.
 
     tags: [falcon, rivet, traceability, verification, hygiene, v1.136]
     fields:

@@ -3,7 +3,7 @@ artifacts:
     type: sw-req
     title: "RC-P04 — RC input wired into the flight path: pilot modes in the mode machine and an RC-loss failsafe"
     status: proposed
-    release: falcon-v1.145.0  # moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
+    release: falcon-v1.146.0  # moved from v1.145 (owner 2026-12-22); before: moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
     description: >
       relay-rc (RC-P01..P03, verified on the leaf crate, not reachable in flight)
       is wired: an RC channel enters through the FlightBackend seam;

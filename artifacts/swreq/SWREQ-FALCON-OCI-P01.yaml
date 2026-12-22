@@ -2,9 +2,12 @@ artifacts:
   - id: SWREQ-FALCON-OCI-P01
     type: sw-req
     title: "OCI-P01 — publish each verified cascade stage as a signed, lowerable OCI component"
-    status: verified
+    status: implemented
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-25): not gate-run: FV-FALCON-OCI-001 has bench-only steps
     description: >
+      STATUS CORRECTED verified -> implemented 2026-12-22, together with
+      FV-FALCON-OCI-001, its only verification.
+
       The verified flight components shall be consumable by the system
       integrator (jess) as individually addressable, signed artifacts — the
       Level-1 fine-grained components of the consumption contract agreed in

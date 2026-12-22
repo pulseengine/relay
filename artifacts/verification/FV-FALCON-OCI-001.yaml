@@ -2,9 +2,14 @@ artifacts:
   - id: FV-FALCON-OCI-001
     type: sw-verification
     title: "OCI-P01 — signed per-component publish, WASI-free build, and through-wasm closed-loop proof (v1.129)"
-    status: verified
+    status: implemented
     release: falcon-v1.129.0
     description: >
+      STATUS CORRECTED verified -> implemented 2026-12-22. #775 (2026-12-17)
+      set `verified` on a local run of the steps. The condition below asks for
+      a CI job that builds the rate component, checks its imports and closes
+      the loop, with the run cited. No workflow does that yet.
+
       Verification of SWREQ-FALCON-OCI-P01, the jess consumption contract
       (jess#167 / DD-026). All three required properties are evidenced:
 

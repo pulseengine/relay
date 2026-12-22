@@ -5,6 +5,12 @@ artifacts:
     status: verified
     release: falcon-v1.142.0
     description: >
+      STATUS IS `verified`. The passages below that say `implemented` are
+      history. #655 promoted it on 2026-11-07, one day before the missing state
+      frame reached main (#661, binding v3, 2026-11-08). Since then a host on
+      the binding sees attitude, position, mode and failsafe state, so the
+      falsification condition named below is no longer met.
+
       *** STILL `implemented` ON 2026-11-04, AND NOW FOR ITS FALSIFICATION
       CLAUSE, NOT FOR #611. *** #611 merged (34819cf), and FV-FALCON-TRANSPORT-
       002 / -004 were re-run on main ca8d4ed and promoted in a code-free PR.

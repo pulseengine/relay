@@ -3,7 +3,7 @@ artifacts:
     type: sw-req
     title: "SIM-P05 — Gazebo model of the X500 V2 (level 1) with the parts-list sensors"
     status: proposed
-    release: falcon-v1.145.0  # moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
+    release: falcon-v1.146.0  # moved from v1.145 (owner 2026-12-22); before: moved from v1.144 (owner 2026-12-16): v1.144 cut to what is built
     description: >
       A Gazebo world models the real X500 V2: geometry, mass and motor constants
       each cited to a source, with the parts-list sensors (3 IMUs, 2 GPS, downward

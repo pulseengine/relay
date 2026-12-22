@@ -5,6 +5,11 @@ artifacts:
     status: verified
     release: falcon-v1.143.0
     description: >
+      STATUS IS `verified`, promoted by #731 (2026-11-25). The passages below
+      that say `implemented` are history. Both conditions for the promotion are
+      met: the symbols are on main and the steps grep for them. Still not
+      shown: that the anti-windup mechanism itself improves anything.
+
       Verifies SWREQ-FALCON-RATE-P05 on the gz falcon-quad.
 
       THE MEASUREMENT. `--backend=gazebo --scenario=supervised-rotorout
