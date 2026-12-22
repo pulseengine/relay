@@ -1,0 +1,30 @@
+artifacts:
+  - id: SWREQ-FALCON-IMPORTS-P01
+    type: sw-req
+    title: "IMPORTS-P01: each published falcon component imports only what its allow-list names"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      The CI build of the published falcon components (scripts/build-components.sh)
+      shall fail when a component has a top-level import that
+      tools/wit-import-allowlist/allowlist.txt does not name for it, when a
+      built component is not in the allow-list, or when a listed component was
+      not built. The allow-list holds exact import names, versions included;
+      changing it is a reviewed change to what a host must provide. This is the
+      build-time half; a runtime-side check belongs to a shared gale/kiln
+      runtime seam and is not part of this requirement. Owner card 691ff3
+      (option all3, 2026-12-18), item 3.
+    tags: [falcon, wit, imports, supply-chain, ci-gate]
+    fields:
+      req-type: constraint
+      priority: must
+      verification-criteria: >
+        tools/wit-import-allowlist unit tests: a planted component with two
+        extra imports fails with both named; an unlisted and a missing
+        component fail; an empty input is an error, not a pass; a core module
+        is refused. Equivalence: on 16 built components (bundles v1.141 and
+        v1.56) the tool's import list equals `wasm-tools component wit`. The
+        chain.yml job runs the check on every component build.
+    links:
+      - type: derives-from
+        target: SYSREQ-CI-001

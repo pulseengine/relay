@@ -1,0 +1,23 @@
+artifacts:
+  - id: FV-FALCON-TBL-002
+    type: sw-verification
+    title: "Table validation: relay-tbl unit tests + Kani TBL-K03"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      Verifies SWREQ-FALCON-TBL-P06. Kani TBL-K03
+      verify_activate_needs_matching_validate, 3 of 3 covers SATISFIED (both
+      the match and the mismatch path are reached). Negative control: with
+      load restored to marking the buffer validated, TBL-K03 fails. Unit
+      tests: CRC-32 check value, load alone does not validate, wrong CRC
+      blocks activation, reload needs revalidation, a retired buffer needs
+      revalidation. No kani::assume added.
+    tags: [verification, falcon, table-services, kani]
+    fields:
+      method: formal-verification
+      steps:
+        - run: "cargo test -p relay-tbl"
+        - run: "cargo kani -p relay-tbl --harness verify_activate_needs_matching_validate"
+    links:
+      - type: verifies
+        target: SWREQ-FALCON-TBL-P06
