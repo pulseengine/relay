@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-FALCON-WASMEQ-P03
     type: sw-req
     title: "WASMEQ-P03 — a host shall be able to calibrate the published cascade for its airframe, and the calibrated component shall fly the reference plant"
-    status: verified
+    status: implemented  # set back from verified (2026-12-22, #415): an unconfigured host cannot arm since v1.141.0
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-25): not gate-run: FV-FALCON-WASMEQ-003 needs build-host tools the gate does not provide
     description: >
       The published cascade component shall accept its airframe calibration

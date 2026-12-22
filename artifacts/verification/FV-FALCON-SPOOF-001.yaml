@@ -39,7 +39,7 @@ artifacts:
         - run: "cargo test -p relay-iekf"
         - run: "cargo kani -p relay-iekf --harness verify_nis3_total"
         - run: "cargo kani -p relay-iekf --harness verify_spoof_monitor_no_false_alarm"
-        - run: "gz sim -s -r worlds/falcon-quad.sdf & SPOOF_WALKOFF=3.0 cargo run -p falcon-sitl-gz --features gazebo -- --backend=gazebo --scenario=geo-hover  # FDI on vs FDI_OFF=1"
+        - run: "gz sim -s -r worlds/falcon-quad.sdf & SPOOF_WALKOFF=3.0 cargo run -p falcon-sitl-gz --features gazebo -- --backend=gazebo --scenario=geo-hover  # FDI on vs FDI_OFF=1  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-SPOOF-P01

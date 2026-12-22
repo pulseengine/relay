@@ -46,7 +46,7 @@ artifacts:
       instances VGATE-P04 names — the Verus track that cannot find core/std
       (#405), the Verus PR trigger filtered on Lean paths (#418), and the
       verification gate's missing main backstop (#410) — are open.
-    tags: [verification, relay, verification-gate, ci, v1.139]
+    tags: [verification, falcon, relay, verification-gate, ci, v1.139]
     fields:
       method: automated-test
       steps:

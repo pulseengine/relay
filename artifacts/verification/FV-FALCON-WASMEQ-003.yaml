@@ -74,6 +74,9 @@ artifacts:
       predicts. That is a falcon-core defect tracked in #396, and the gz gate
       runs 8 s for that reason, recorded in the workflow rather than left to be
       rediscovered. This artifact does NOT evidence an indefinite hold.
+
+      SINCE THEN #396 is fixed and the gz gate runs 25 s (6250 ticks), as the
+      last step says. The figures above are those of the 8 s run.
     tags: [verification, falcon, wasm, component-model, calibration, gazebo, v1.138]
     fields:
       method: test
@@ -95,7 +98,7 @@ artifacts:
         # step that cites exact prose fails on a reword rather than a regression.
         - run: "grep -q 'the wasm cascade flew but did NOT hold' .github/workflows/gazebo.yml"
         # (b) the flight itself, in the Gazebo SITL job
-        - run: "DIFFERENTIAL=1 BACKEND=gazebo cascade-sitl-wasm falcon_cascade_cm.wasm 2000 0.004  # gz-job: expect |err| <= 0.5 m and BIT-IDENTICAL"
+        - run: "cd tests/cascade-sitl-wasm && DIFFERENTIAL=1 BACKEND=gazebo ./target/release/cascade-sitl-wasm /tmp/composed.wasm 6250 0.004  # gz-job: expect |err| <= 0.5 m and BIT-IDENTICAL  # ci: gazebo.yml: DIFFERENTIAL=1 BACKEND=gazebo ./target/release/cascade-sitl-wasm"
     links:
       - type: verifies
         target: SWREQ-FALCON-WASMEQ-P03

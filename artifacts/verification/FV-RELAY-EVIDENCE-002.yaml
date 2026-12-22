@@ -1,0 +1,68 @@
+artifacts:
+  - id: FV-RELAY-EVIDENCE-002
+    type: sw-verification
+    title: "EVIDENCE-P02 — the evidence check knows which steps really run, and asks for a table of clauses (#415)"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      scripts/check-evidence.rs reads what runs from the workflow files
+      themselves: the gate's default filter, the workspace test in ci.yml, the
+      targets bazel.yml builds and waives, the roots of the spar check, the crates of the
+      workspace. If one
+      of these can no longer be read, it stops with exit 2 instead of guessing.
+
+      PLANTED CASES, each refused: a record without a tag the filter selects; a
+      step no workflow runs; a Kani proof the gate waives; a waived Bazel
+      target; a waived target with a comment that names
+      a workflow; `cargo test` with a feature, of a nested crate, or followed
+      by another command; a clause table that is missing, empty, names a step
+      that does not exist, or says `not shown`; a verifier that lost its place in
+      scripts/evidence-without-table.txt and has no table; a requirement
+      promoted again on such a listed verifier; an id added to or exchanged in
+      the list.
+
+      ON THE RECORDS BEFORE THIS CHANGE (main 72f1e7ea, 342 verification
+      artifacts) the check refuses 36 verified ones of them. 17 of them carry no tag
+      the gate's filter selects; 12 now carry the tag `falcon`, 5 were set
+      back. Of the other 19, 16 now name the workflow or say `measured
+      locally`, 3 were set back. A step of FV-RELAY-READY-001 searched for a
+      workflow line that had since changed; it is repaired.
+      `check-verification-independence.sh` exits 2 when git has nothing to
+      compare; step 3 is a test with ten planted cases, five of them for the list.
+
+      BLIND SPOT. The check sees where a step runs and that the table is
+      complete in form. Whether every clause has a row, and whether a step
+      shows its clause, is for the second reader, clause (4), which no step
+      here shows. That includes a new link from a verifier whose table is about
+      another requirement. Step 3 shows the list rule on planted cases; the
+      rule itself runs on pull requests. Step 2 says nothing yet about the table, because no verified
+      record needs one so far.
+    tags: [verification, falcon, relay, traceability, evidence, v1.145]
+    fields:
+      method: automated-test
+      clauses:
+        - clause: "(1) every step is run by a named automated check"
+          shown-by: "1, 2"
+        - clause: "(1) the record carries a tag the gate's default filter selects"
+          shown-by: "1, 2"
+        - clause: "(2) other steps say that they were measured locally"
+          shown-by: "1, 2"
+        - clause: "(2) a release page does not count them as verified"
+          shown-by: "not shown"
+        - clause: "(3) the table is there, names existing steps and has no row `not shown`"
+          shown-by: "1"
+        - clause: "(3) a promoted requirement has a verified verifier with a table"
+          shown-by: "1"
+        - clause: "(3) no id is added to the list of records verified before"
+          shown-by: "3"
+        - clause: "(3) every clause of the text has a row"
+          shown-by: "not shown"
+        - clause: "(4) a second reader compares the table with the steps"
+          shown-by: "not shown"
+      steps:
+        - run: "rust-script --test scripts/check-evidence.rs"
+        - run: "./scripts/check-evidence.rs"
+        - run: "bash scripts/check-verification-independence-test.sh"
+    links:
+      - type: verifies
+        target: SWREQ-RELAY-EVIDENCE-P02

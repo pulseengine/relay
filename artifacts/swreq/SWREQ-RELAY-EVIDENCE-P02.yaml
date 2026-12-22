@@ -1,0 +1,52 @@
+artifacts:
+  - id: SWREQ-RELAY-EVIDENCE-P02
+    type: sw-req
+    title: "EVIDENCE-P02 — verified means: every step is run by a named automated check, and every clause is shown by a step (#415)"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      SWREQ-RELAY-EVIDENCE-P01 asks that cited evidence exists and runs. That
+      was not enough. A review in December 2026 of the 63 items listed as
+      verified in falcon-v1.143.0 and falcon-v1.144.0 found many whose steps
+      passed without showing what the text says, and some whose steps nothing
+      had ever run automatically.
+
+      (1) EVERY STEP. Each step of a `verified` artifact shall be run by the
+      verification gate, the Kani gate or a workflow that can be named. Where
+      the gate runs a step only because a pull request named the record, that
+      does not count: the record shall carry a tag that the gate's default
+      filter selects.
+      (2) LOCAL MEASUREMENTS. A step that no automated check runs shall say
+      `# measured locally`. A release page shall not count such an artifact as
+      verified.
+      (3) EVERY CLAUSE. A verifier promoted to `verified` from now on
+      shall carry a table `clauses`: one row for each clause of what it verifies,
+      with the step that shows it, or `not shown`. A row `not shown` keeps the
+      artifact from being verified. A requirement promoted from now on
+      needs a verified verifier with such a table. The verifiers and
+      requirements that were `verified` before are named in
+      scripts/evidence-without-table.txt. No id is added there.
+      (4) A SECOND READER. Someone other than the author shall compare the
+      table with the steps before the promotion. No tool can do this.
+
+      SAFETY. This concerns records only; no flight function changes. It
+      claims nothing about continued flight after a failure.
+
+      FALSIFICATION: wrong if, at a tagged release, a `verified` artifact has a
+      step that no automated check runs and that does not say so, or a clause
+      that no step shows.
+    tags: [requirement, relay, traceability, evidence, integrity, v1.145]
+    fields:
+      req-type: functional
+      priority: must
+      verification-criteria: >
+        scripts/check-evidence.rs fails on a verified artifact with an unnamed
+        step nobody runs, on one whose tags the gate's default filter does not
+        select, on a Bazel target the workflow waives, and on a missing,
+        empty or incomplete clause table, on a listed record that is no
+        longer verified, and on a verified requirement that is not listed and
+        has no verifier with a table. scripts/check-verification-independence.sh
+        fails when a pull request adds an id to the list. It passes on the whole tree.
+    links:
+      - type: derives-from
+        target: SYSREQ-FALCON-010

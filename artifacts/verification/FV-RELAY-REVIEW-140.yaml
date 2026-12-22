@@ -142,7 +142,7 @@ artifacts:
       2026-09-17 plan named, and its finders were briefed by the release
       session, not by a party outside it. The range was reviewed in one pass;
       no second, fresh review of v1.139.0..v1.140.0 was run.
-    tags: [verification, relay, review, release, v1.140, v1.141, descoped]
+    tags: [verification, falcon, relay, review, release, v1.140, v1.141, descoped]
     fields:
       method: review
       steps:

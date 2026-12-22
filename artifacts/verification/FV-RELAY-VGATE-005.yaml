@@ -77,7 +77,7 @@ artifacts:
       requirement exists to prevent, and it was caught by reading the rendered
       body before tagging.
 
-    tags: [verification, relay, verification-gate, release, v1.139]
+    tags: [verification, falcon, relay, verification-gate, release, v1.139]
     fields:
       method: automated-test
       steps:

@@ -70,7 +70,7 @@ artifacts:
       ultra the 2026-09-17 plan named. Review 1 was a single session; review
       4 a single agent. The verify PR that promotes this artifact is
       code-free and was not reviewed beyond CI.
-    tags: [verification, relay, review, release, v1.141]
+    tags: [verification, falcon, relay, review, release, v1.141]
     fields:
       method: review
       steps:

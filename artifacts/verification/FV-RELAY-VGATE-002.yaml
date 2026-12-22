@@ -104,7 +104,7 @@ artifacts:
 
       FALSIFICATION: wrong if an engine can be added to kani.yml's matrix and
       merged with no artifact citing it and no waiver.
-    tags: [verification, relay, verification-gate, hygiene, process-integrity, kani, v1.136]
+    tags: [verification, falcon, relay, verification-gate, hygiene, process-integrity, kani, v1.136]
     fields:
       method: automated-test
       steps:

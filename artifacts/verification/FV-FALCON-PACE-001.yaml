@@ -38,7 +38,7 @@ artifacts:
       method: automated-test
       steps:
         - run: "cargo test -p falcon-plant pace::"  # relay#705: pace.rs moved; the old filter matched 0 tests
-        - run: "gz sim -s -r worlds/falcon-quad.sdf ; then mission A/B/C/D with and without NO_SIM_LOCK under CPU load"
+        - run: "gz sim -s -r worlds/falcon-quad.sdf ; then mission A/B/C/D with and without NO_SIM_LOCK under CPU load  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-PACE-P01

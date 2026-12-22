@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-RELAY-STREAM-P11
     type: sw-req
     title: "STREAM-P11 (v1.73) — composed control-cascade stream pipeline (wac_plug)"
-    status: verified
+    status: implemented  # set back from verified (2026-12-22, #415): one program with the stages inside, not five parts wired
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-25): not gate-run: FV-RELAY-STREAM-011 is not falcon-tagged, so the gate never runs it
     description: >
       PLANNED v1.73. With shared stream types in place (STREAM-P10), wire the

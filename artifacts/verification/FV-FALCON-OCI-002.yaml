@@ -112,8 +112,8 @@ artifacts:
         # ...and every one exports the shared bounded-arena CM runtime
         - run: "test -z \"$(grep -L 'export_cm_rt' wasm/cm/*/src/lib.rs)\" && test \"$(ls wasm/cm/*/src/lib.rs | wc -l)\" -ge 8"
         # (b) the binding evidence, per published blob
-        - run: "wasm-tools component wit wasm/cm/rate/target/wasm32-unknown-unknown/release/falcon_rate_cm.wasm  # bench-only, after scripts/build-components.sh: expect 0 wasi:* imports"
-        - run: "wasm-tools print wasm/cm/rate/target/wasm32-unknown-unknown/release/falcon_rate_cm.wasm | grep -c 'memory.grow'  # bench-only, after scripts/build-components.sh: expect 0"
+        - run: "wasm-tools component wit wasm/cm/rate/target/wasm32-unknown-unknown/release/falcon_rate_cm.wasm  # bench-only, after scripts/build-components.sh: expect 0 wasi:* imports  # measured locally"
+        - run: "wasm-tools print wasm/cm/rate/target/wasm32-unknown-unknown/release/falcon_rate_cm.wasm | grep -c 'memory.grow'  # bench-only, after scripts/build-components.sh: expect 0  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-OCI-P02

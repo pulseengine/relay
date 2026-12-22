@@ -68,7 +68,7 @@ artifacts:
         - run: cargo test -p falcon-core supervised_rotor_out_lands_and_disarms
         - run: cargo test -p falcon-sitl-gz supervised_rotorout_landing_monte_carlo_campaign
         - run: cargo test -p falcon-sitl-gz supervised_rotorout_verdict_judges_true_altitude_at_disarm
-        - run: cargo run -q -p falcon-sitl-gz --features gazebo -- --backend=gazebo --scenario=supervised-rotorout --duration=30
+        - run: "cargo run -q -p falcon-sitl-gz --features gazebo -- --backend=gazebo --scenario=supervised-rotorout --duration=30  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-FAULT-P04

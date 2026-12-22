@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-SEC-P04
     type: sw-req
     title: "SEC-P04: Authenticated frame wrap/verify (authenticate before parse)"
-    status: verified
+    status: implemented  # set back from verified (2026-12-22, #415): the automated proofs cover fewer cases than the text says; no test checks the error returned for a frame that is cut short
     release: falcon-v1.143.0
     description: >
       The frame layer shall protect a CCSDS payload as
