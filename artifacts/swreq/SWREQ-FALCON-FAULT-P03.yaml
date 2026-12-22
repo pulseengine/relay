@@ -2,9 +2,16 @@ artifacts:
   - id: SWREQ-FALCON-FAULT-P03
     type: sw-req
     title: "FAULT-P03 — single-rotor-out FDI robustness under sensor noise"
-    status: verified
+    status: implemented
     release: falcon-v1.143.0
     description: >
+      STATUS CORRECTED verified -> implemented 2026-12-22. The decision of
+      2026-11-04 below still holds: implemented until the 300 ms ESC soft-start
+      is fixed or real ESC startup data shows it does not occur. Neither has
+      happened; known_limit_a_300_ms_esc_soft_start_is_still_isolated still
+      pins the limit. #731 (2026-11-25) set `verified` because every step
+      passed and does not mention the decision.
+
       *** DEMOTED verified -> implemented 2026-11-04 (maintainer decision,
       code-free verify PR). *** Its only verifier, FV-FALCON-FAULT-004,
       meets its own falsification clause ("wrong if ... it isolates a HEALTHY

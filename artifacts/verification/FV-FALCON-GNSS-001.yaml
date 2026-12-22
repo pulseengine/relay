@@ -4,6 +4,11 @@ artifacts:
     title: "Noisy + intermittent GNSS: variance-matched hold vs over-trust divergence (v1.19.0)"
     status: verified
     description: >
+      STATUS IS `verified`, promoted by #775 (2026-12-17) on a run of the steps
+      below, claim 2's test included. That test asserts the comparison, not the
+      two figures: 0.40 m and 0.18 m are from v1.140 and were not measured
+      again.
+
       STATUS ACTUALLY DROPPED 2026-09-24 (#484). The text below has said since
       0185e8a that this artifact was demoted to `implemented` in v1.140 — but
       the `status:` field was never changed, so it kept asserting `verified`.

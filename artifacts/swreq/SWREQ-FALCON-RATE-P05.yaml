@@ -5,6 +5,12 @@ artifacts:
     status: verified
     release: falcon-v1.143.0
     description: >
+      STATUS IS `verified`, promoted by #731 (2026-11-25). The passages below
+      that say `implemented` are history. The symbols are on main, the steps
+      grep for them, and the verification criteria were measured on 2026-11-19
+      (three gz trials, 3 of 3). Still not shown: that the anti-windup
+      mechanism itself improves anything; no criterion claims it.
+
       While the vehicle is flying, the measured body rate shall track the
       commanded body rate, and the actuator commands shall not oscillate
       between their limits.
