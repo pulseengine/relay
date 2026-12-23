@@ -37,9 +37,9 @@ artifacts:
         torque = clamp(torque, -torque_max, +torque_max)
         last_error = error
 
-      Verus properties (RATE-P01..P04) cover integrator
-      saturation, PID coefficient bounds, Lyapunov stability,
-      and WCET.
+      Properties asked for (RATE-P01..P04): integrator saturation,
+      PID coefficient bounds, Lyapunov stability, and WCET. No Verus
+      proof of the rate controller exists.
 
       Differential test: compare output trajectory against PX4
       mc_rate_control on identical input streams; tolerance

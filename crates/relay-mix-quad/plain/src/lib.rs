@@ -52,14 +52,15 @@
 //! above. CW motors (M1, M3) spin less, CCW (M2, M4) more so that the
 //! net reaction torque on the airframe spins it +yaw.
 //!
-//! ## Verified properties (v0.4 surrogates for SWREQ-FALCON-MIX-P*)
+//! ## Properties and their status (SWREQ-FALCON-MIX-P*)
 //!
 //! - **MIX-P01** (matrix derived from a Drake model): not built. The
 //!   matrix is written by hand in the airframe convention above.
 //! - **MIX-P02** (no-negative-thrust): every PWM output is clamped to
 //!   `[0, 1]`. *Test: `mix_p02_outputs_in_unit_interval`.*
 //! - **MIX-P03** (saturation handling): the priority order the
-//!   requirement asks for is not built. `mix` gives up thrust,
+//!   requirement asks for is not built. `mix` lowers
+//!   thrust at the upper limit and clips at 0, which loses torque;
 //!   `mix_thrust_floor` scales all torques alike, `mix_priority` gives
 //!   up yaw before roll/pitch. *Test: `mix_p03_property_single_axis`
 //!   (sign of a roll command, `mix` only).*

@@ -59,7 +59,7 @@ artifacts:
       Verification stratification:
         - cFS-DNA: existing Verus + Rocq + Lean tracks unchanged
         - PX4-DNA: the full overdo chain is the goal; Kani, property
-          tests and Lean exist, Verus proofs do not
+          tests and Lean exist, Verus proofs of the control cascade do not
         - Cross-DNA: end-to-end SITL exercises the integration
 
       DECOMPOSED 2026-10-22 (#261, AADL first, then allocate). The

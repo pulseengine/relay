@@ -173,18 +173,19 @@ obstacle-aware geofence), the full driver suite, and hygiene follow-ups.
 ## verification matrix (per new component)
 
 the table is the goal for each control-cascade component: **relay-iekf**
-(estimator), **relay-geo** (geometric attitude and position),
-**relay-adrc** (inner rate loop) and **relay-mix-quad** (allocation).
+(estimator), **relay-geo** (geometric attitude control),
+**relay-adrc** (inner rate loop) and **relay-mix-quad** (allocation). the
+position loop is part of **falcon-core**.
 
 built today: Kani harnesses and property tests in all four, Lean proofs
-about the control law of relay-geo and about the timing composition
+about idealized attitude and position control laws and about the timing composition
 (`proofs/lean/`), and consistency tests of the estimator. not built: Verus
 proofs, abstract interpretation, tokio-rs/loom, Miri or sanitizer runs and
 cargo-mutants runs in CI, and MC/DC. translation validation of the cascade
 by loom is not used as evidence yet. what a cell names is what is meant to
 be shown, not a result.
 
-| chain layer | relay-iekf | relay-adrc | relay-geo | relay-geo | relay-mix-quad |
+| chain layer | relay-iekf | relay-adrc | relay-geo | falcon-core (position loop) | relay-mix-quad |
 |---|---|---|---|---|---|
 | Lean / Rocq (math) | EKF observability theorem | Lyapunov of rate loop | quaternion-error invariants | cascade stability | mixer geometry validity |
 | Verus (SMT) | numerical bounds, state invariants | PID coefficient bounds, anti-windup | quaternion normalization | setpoint bounds | matrix arithmetic |
@@ -372,11 +373,11 @@ dishonorable mention:
 
 | folder | what is there |
 |---|---|
-| `crates/falcon-core` | the flight core and its supervisor |
-| `crates/relay-iekf`, `relay-geo`, `relay-adrc`, `relay-mix-quad` | estimator, attitude and position control, rate loop, mixer |
+| `crates/falcon-core` | the flight core with the position loop, and its supervisor |
+| `crates/relay-iekf`, `relay-geo`, `relay-adrc`, `relay-mix-quad` | estimator, attitude control, rate loop, mixer |
 | `crates/falcon-plant` | the simulated vehicle |
-| `wasm/cm` | the WebAssembly components |
-| `wit/falcon-cascade` | the interface of the cascade components |
+| `wasm/cm` | the flight stack's WebAssembly components |
+| `wit/falcon-cascade` | the interface of the synchronous cascade components |
 | `examples` | the examples above, benches and `falcon-sitl-gz` for flights in Gazebo |
 | `proofs/lean`, `proofs/rocq`, `proofs/gappa` | the proofs; the Verus targets are in `BUILD.bazel` |
 | `artifacts` | requirements, design and verification records |
