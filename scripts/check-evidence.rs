@@ -532,7 +532,7 @@ struct Report {
     other: Vec<(String, String, Vec<String>)>,
     verus_only: Vec<String>,
     /// verified, with a step marked `measured locally`
-    local: Vec<String>,
+    measured_locally: Vec<String>,
 }
 
 fn evaluate(dry: &BTreeMap<String, Vec<Step>>, st: &BTreeMap<String, Record>, tree: &Tree, wf: &Workflows) -> Report {
@@ -566,7 +566,7 @@ fn evaluate(dry: &BTreeMap<String, Vec<Step>>, st: &BTreeMap<String, Record>, tr
             }
         }
         if terminal && local {
-            r.local.push(id.clone());
+            r.measured_locally.push(id.clone());
         }
         let verus = steps.iter().filter(|s| s.label == "enforced-by-verus-gate").count();
         if terminal && executed == 0 {
@@ -662,8 +662,8 @@ fn main() -> ExitCode {
     if !r.verus_only.is_empty() {
         println!("\n== verified on the Verus gate alone (dark since 2026-09-11, #405): {}", r.verus_only.join(", "));
     }
-    if !r.local.is_empty() {
-        println!("\n== MEASURED LOCALLY, not to be counted as verified on a release page: {}", r.local.join(", "));
+    if !r.measured_locally.is_empty() {
+        println!("\n== MEASURED LOCALLY, not to be counted as verified on a release page: {}", r.measured_locally.join(", "));
     }
     if r.failing.is_empty() { ExitCode::SUCCESS } else { ExitCode::from(1) }
 }
@@ -837,7 +837,7 @@ mod tests {
         assert_eq!(r.failing.len(), 1);
         let r = evaluate(&line("  # measured locally"), &st, &t, &workflows());
         assert!(r.failing.is_empty());
-        assert_eq!(r.local, vec!["FV-A".to_string()], "named, so that no page counts it");
+        assert_eq!(r.measured_locally, vec!["FV-A".to_string()], "named, so that no page counts it");
     }
 
     #[test]
@@ -909,7 +909,7 @@ mod tests {
         assert_eq!(of("").failing.len(), 1);
         let r = of("  # measured locally");
         assert!(r.failing.is_empty());
-        assert_eq!(r.local, vec!["FV-A".to_string()]);
+        assert_eq!(r.measured_locally, vec!["FV-A".to_string()]);
     }
 
     #[test]
