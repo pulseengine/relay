@@ -26,7 +26,7 @@ artifacts:
       transports" cross-replay-safe. VERIFICATION: SUCCESSFUL locally.
 
       51 relay-sec cargo tests; Kani SEC-K01..K15. no_std/no_alloc, safe Rust.
-    tags: [verification, relay-sec, transport-agnostic, e2e, ipc, kani, "v1.59"]
+    tags: [verification, falcon, relay-sec, transport-agnostic, e2e, ipc, kani, "v1.59"]
     fields:
       method: formal-verification
       steps:

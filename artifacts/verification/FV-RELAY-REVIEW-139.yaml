@@ -84,7 +84,7 @@ artifacts:
       therefore not independently reviewed; it is checked mechanically by
       check-component-claims.rs and capability-reachability.rs, which is a
       weaker guarantee than a reader.
-    tags: [verification, relay, review, release, v1.139]
+    tags: [verification, falcon, relay, review, release, v1.139]
     fields:
       method: review
       steps:

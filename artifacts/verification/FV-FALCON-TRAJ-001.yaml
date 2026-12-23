@@ -2,7 +2,7 @@ artifacts:
   - id: FV-FALCON-TRAJ-001
     type: sw-verification
     title: "Trajectory generation — Mueller quintic + sound jerk bound + flatness feedforward + waypoint mission (v0.27)"
-    status: verified
+    status: implemented  # set back from verified (2026-12-23, #415): the Kani proof it names has not finished and runs in no automated check (#260)
     description: >
       Verification of the v0.27 trajectory stack:
 

@@ -41,7 +41,7 @@ artifacts:
         - run: "cargo test -p falcon-mavlink"
         - run: "cargo test -p relay-mavlink"
         - run: "cargo clippy -p falcon-mavlink --all-targets"
-        - run: "cargo build -p falcon-mavlink --target thumbv7em-none-eabihf"
+        - run: "cargo build -p falcon-mavlink --target thumbv7em-none-eabihf  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-MAVBRIDGE-P01

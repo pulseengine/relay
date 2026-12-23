@@ -21,11 +21,36 @@ if [ "${ALLOW_SAME_PR_VERIFIED:-0}" = "1" ]; then
     exit 0
 fi
 
+# With nothing to compare there is no verdict: exit 2, not a pass.
+MB=$(git merge-base "$BASE" HEAD) || {
+    echo "::error::two-commit rule: no common commit of $BASE and HEAD in this checkout; nothing was compared"
+    exit 2
+}
+
+# The list of verifiers that need no clause table (SWREQ-RELAY-EVIDENCE-P02) only
+# gets shorter. The change that creates it has nothing to compare it with.
+LIST=scripts/evidence-without-table.txt
+ids() { sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' | sort -u; }
+if git cat-file -e "$MB:$LIST" 2>/dev/null; then
+    old=$(git show "$MB:$LIST" | ids)
+    new=""
+    if git cat-file -e "HEAD:$LIST" 2>/dev/null; then new=$(git show "HEAD:$LIST" | ids); fi
+    added=$(comm -13 <(echo "$old") <(echo "$new") | sed '/^$/d')
+    if [ -n "$added" ]; then
+        echo "::error::$LIST only gets shorter, but this change adds:"
+        echo "$added" | sed 's/^/  /'
+        echo "Fix: give the record a \`clauses\` table instead."
+        exit 1
+    fi
+fi
+
 # Implementation code touched by this PR (flight code, not artifacts/docs).
-code_changed=$(git diff --name-only "$BASE"...HEAD -- 'crates/' 'examples/' | grep -E '\.rs$' || true)
+code_diff=$(git diff --name-only "$MB" HEAD -- 'crates/' 'examples/')
+code_changed=$(grep -E '\.rs$' <<<"$code_diff" || true)
 
 # Artifact lines this PR ADDS that set a terminal verification status.
-verified_added=$(git diff "$BASE"...HEAD -- 'artifacts/' | grep -E '^\+\s*status:\s*(verified|accepted)\b' || true)
+artifact_diff=$(git diff "$MB" HEAD -- 'artifacts/')
+verified_added=$(grep -E '^\+\s*status:\s*(verified|accepted)\b' <<<"$artifact_diff" || true)
 
 if [ -n "$code_changed" ] && [ -n "$verified_added" ]; then
     echo "::error::TWO-COMMIT RULE: this PR changes implementation code AND promotes artifact status to verified/accepted in the same change."

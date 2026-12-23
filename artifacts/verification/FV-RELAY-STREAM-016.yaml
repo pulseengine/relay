@@ -2,7 +2,7 @@ artifacts:
   - id: FV-RELAY-STREAM-016
     type: sw-verification
     title: "Composed cascade MC/DC populated via sync sibling + harness invoke-name fix (v1.80, #202)"
-    status: verified
+    status: implemented  # set back from verified (2026-12-22, #415): the coverage measurement runs in no automated check
     description: >
       Verifies SWREQ-RELAY-STREAM-P16. The composed flight-control cascade's
       MC/DC branches are now EXERCISED by the witness WASI harness, closing the
@@ -36,7 +36,7 @@ artifacts:
     fields:
       method: automated-test
       steps:
-        - run: "bazel build //:falcon-cascade-step-coverage"
+        - run: "bazel build //:falcon-cascade-step-coverage  # measured locally"
         - run: "python3 -c \"import json; b=json.load(open('bazel-bin/falcon-cascade-step-coverage_witness-run.json'))['branches']; assert sum(1 for x in b if x['hits']>0) > 0\"  # was 0 on the async-only stream target"
     links:
       - type: verifies

@@ -65,7 +65,7 @@ artifacts:
       steps:
         - run: cargo test -p falcon-hitl-rfspoof
         - run: cargo run -p falcon-hitl-rfspoof
-        - run: cargo run -p falcon-hitl-rfspoof -- --backend=hackrf --duration=30  # bench-only
+        - run: "cargo run -p falcon-hitl-rfspoof -- --backend=hackrf --duration=30  # bench-only  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-HITL-P01

@@ -23,7 +23,7 @@ artifacts:
     fields:
       method: test
       steps:
-        - run: "examples/falcon-sitl-gz/plugins/ground_effect/run-ground-effect-test.sh  # bench-only (needs gz Harmonic + gz-sim8 dev)"
+        - run: "examples/falcon-sitl-gz/plugins/ground_effect/run-ground-effect-test.sh  # bench-only (needs gz Harmonic + gz-sim8 dev)  # measured locally"
         - run: "python3 examples/falcon-sitl-gz/worlds/gen-realism-world.py groundeffect /tmp/ge-world.sdf"
     links:
       - type: verifies

@@ -37,8 +37,8 @@ artifacts:
       method: formal-verification
       steps:
         - run: "cargo test -p relay-traj"
-        - run: "cargo kani -p relay-traj --harness verify_gate_factor_bounded"
-        - run: "gz sim -s -r worlds/falcon-quad.sdf & MISSION_LEG_TIME=3.0 cargo run -p falcon-sitl-gz --features gazebo -- --backend=gazebo --scenario=mission  # A/B with/without REF_GOV"
+        - run: "cargo kani -p relay-traj --harness verify_gate_factor_bounded  # measured locally"
+        - run: "gz sim -s -r worlds/falcon-quad.sdf & MISSION_LEG_TIME=3.0 cargo run -p falcon-sitl-gz --features gazebo -- --backend=gazebo --scenario=mission  # A/B with/without REF_GOV  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-TRAJ-P02

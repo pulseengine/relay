@@ -79,7 +79,7 @@ artifacts:
       steps:
         - run: cargo test -p relay-mavlink
         - run: cargo test -p falcon-hitl-rfspoof
-        - run: cargo run -p falcon-hitl-rfspoof -- --preset=px4-sitl   # full inbound + outbound loop
+        - run: "cargo run -p falcon-hitl-rfspoof -- --preset=px4-sitl  # full inbound + outbound loop  # measured locally"
     links:
       - type: verifies
         target: SWREQ-FALCON-SIM-P01

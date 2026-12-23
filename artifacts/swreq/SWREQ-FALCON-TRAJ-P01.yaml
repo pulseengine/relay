@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-FALCON-TRAJ-P01
     type: sw-req
     title: "TRAJ-P01 — flat-space trajectory generation + differential-flatness feedforward"
-    status: verified
+    status: implemented  # set back from verified (2026-12-23, #415): the Kani proof it names has not finished and runs in no automated check (#260)
     release: falcon-v0.34.0
     description: >
       The flight stack shall generate smooth, dynamically-feasible

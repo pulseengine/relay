@@ -24,11 +24,10 @@ artifacts:
       the retirement issue #260 — the debt is visible in every run, never a
       silent skip.
 
-      (3) TWO-COMMIT RULE, DETECTION. `check-verification-independence.sh
-      23fc92f` (the v1.115 range, which changed falcon-core/campaign code
-      AND added `status: verified` lines in the same PR) exits non-zero
-      with both halves of the violation listed — the detector catches the
-      exact historical pattern the audit flagged.
+      (3) TWO-COMMIT RULE, DETECTION. `check-verification-independence-test.sh`
+      builds a throwaway repository with five planted cases: code only and a
+      promotion only pass (exit 0), code and a promotion together are refused
+      (exit 1), and the script exits 2 when git has nothing to compare.
 
       (4) TWO-COMMIT RULE, COMPLIANCE. The same check against an empty
       range exits 0 ("two-commit rule: OK"), and passed live in CI on
@@ -47,12 +46,12 @@ artifacts:
       changes crates/examples code and promotes an artifact to
       verified/accepted in the same change merges without the override
       being visible in its CI log.
-    tags: [verification, relay, verification-gate, hygiene, process-integrity, v1.116]
+    tags: [verification, falcon, relay, verification-gate, hygiene, process-integrity, v1.116]
     fields:
       method: automated-test
       steps:
         - run: python3 scripts/run-falcon-verification.py --filter '(has-tag "rotor-loss")' --dry-run
-        - run: scripts/check-verification-independence.sh 23fc92f && exit 1 || true
+        - run: bash scripts/check-verification-independence-test.sh
         - run: scripts/check-verification-independence.sh HEAD
     links:
       - type: verifies

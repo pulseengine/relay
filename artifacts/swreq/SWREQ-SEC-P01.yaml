@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-SEC-P01
     type: sw-req
     title: "SEC-P01: Anti-replay freshness on authenticated frames"
-    status: verified
+    status: implemented  # set back from verified (2026-12-22, #415): the automated proofs cover fewer cases than the text says
     release: falcon-v1.143.0
     description: >
       The authentication layer shall reject any frame whose monotonic

@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-SEC-P03
     type: sw-req
     title: "SEC-P03: Total pre-auth Security-Header parser + nonce derivation"
-    status: verified
+    status: implemented  # set back from verified (2026-12-22, #415): the tests do not check the position of each field in the message header
     release: falcon-v1.143.0
     description: >
       The Security-Header parser is the minimal PRE-authentication attack

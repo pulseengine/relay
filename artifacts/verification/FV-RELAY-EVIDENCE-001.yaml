@@ -40,7 +40,10 @@ artifacts:
       (FV-FALCON-RELEASE-001, FV-RELAY-SUPPLY-002) and are reported; none is
       `verified`, so none was resting on it.
 
-    tags: [verification, relay, traceability, evidence, v1.139]
+      SINCE 2026-12-22 this record carries the tag `falcon`, so that the
+      required gate runs it. Before, nothing ran it after its own pull request.
+      The rules added then are SWREQ-RELAY-EVIDENCE-P02.
+    tags: [verification, falcon, relay, traceability, evidence, v1.139]
     fields:
       method: automated-test
       steps:

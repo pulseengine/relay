@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-CFDP-P01
     type: sw-req
     title: "CFDP-P01: State transitions are valid (no skipping states)"
-    status: verified
+    status: implemented  # set back from verified (2026-12-22, #415): the test of all sequences does not check the retransmit limit
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-25): cFS port: FV-RELAY-KANICI-001 is not falcon-tagged, so the gate never runs it; SV-RELAY-016 has no runnable steps; FV-RELAY-VCHAIN-001 is not falcon-tagged, so the gate never runs it
     description: >
       Each process_ack, tick or process_nak call shall leave a CFDP

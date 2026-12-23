@@ -81,7 +81,7 @@ artifacts:
       actually ran every 2.4–5.5 h on 2026-09-16 (GitHub throttles scheduled
       workflows), so unattended latency is hours; tracked on #436. Promotion to
       `verified` needs a scheduled or dispatched run on `light` that EVALUATES.
-    tags: [verification, relay, ci, fleet, v1.139]
+    tags: [verification, falcon, relay, ci, fleet, v1.139]
     fields:
       method: automated-test
       steps:
