@@ -2,7 +2,7 @@ artifacts:
   - id: SWREQ-FALCON-MIX-P01
     type: sw-req
     title: "MIX-P01: Mixer matrix derived from Drake MultibodyPlant"
-    status: verified
+    status: approved  # set back from verified (2026-12-23): the Drake model was never built
     release: falcon-v0.1.0
     description: >
       Each airframe variant's mixer matrix shall be derived
@@ -34,12 +34,17 @@ artifacts:
       zero (multirotor cannot reverse-spin without dedicated
       hardware). For airframes that allow reverse thrust
       (e.g., reversible-pitch), the invariant is parameterized.
-    tags: [falcon, mixer, invariant, verus]
+    tags: [falcon, mixer, invariant, kani]
     fields:
       req-type: safety
       priority: must
       verification-criteria: >
-        Verus contract: forall i, motor_pwm[i] in [0.0, 1.0].
+        Checked with Kani and tests, not with Verus. Kani shows every
+        output in [0.0, 1.0] and finite for any input to
+        `mix_thrust_floor` and `mix_rotor_out` (the flight path),
+        `mix_priority` and `mix_airmode`. Plain `mix`, which the flight
+        path does not use, is covered by tests only
+        (`mix_p02_outputs_in_unit_interval`, `mix_p02_property`).
     links:
       - type: derives-from
         target: SYSREQ-FALCON-005
@@ -47,20 +52,25 @@ artifacts:
   - id: SWREQ-FALCON-MIX-P03
     type: sw-req
     title: "MIX-P03: Saturation handling preserves priority order"
-    status: verified
+    status: implemented  # set back from verified (2026-12-23): the priority order is not shown
     release: falcon-v0.1.0  # derived (TRACE-P01): first falcon-v* tag containing d30a5e3c1, the commit that added this id
     description: >
       When mixer output would exceed motor limits, saturation
       handling shall preserve a configurable priority order
       (thrust first, then yaw, then roll/pitch). PX4 reference
       implementation's approach, adapted to verified WIT.
-    tags: [falcon, mixer, saturation, priority, verus]
+    tags: [falcon, mixer, saturation, priority]
     fields:
       req-type: functional
       priority: must
       verification-criteria: >
-        Verus proof: saturation reduces lower-priority commands
-        first while preserving thrust within limits.
+        Saturation reduces lower-priority commands first while
+        preserving thrust within limits. Checked with tests only, not
+        with Verus: the turning direction is kept on a single axis, and
+        `mix_priority` keeps at least as much roll as uniform scaling
+        in one example. Kani shows only the output limits, not the
+        order. Not shown: a configurable order. The flight path
+        (`mix_thrust_floor`) scales all three axes alike.
     links:
       - type: derives-from
         target: SYSREQ-FALCON-005

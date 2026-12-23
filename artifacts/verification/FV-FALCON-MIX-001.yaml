@@ -12,8 +12,9 @@ artifacts:
       in `falcon-sitl-hover` (covered by FV-FALCON-ATT-001).
 
       Unit + proptest cases (10):
-         - MIX-P01 surrogate: zero command yields all motors equal to
-           collective thrust (the matrix has the right thrust column).
+         - Zero torque command yields all motors equal to collective
+           thrust (test `mix_p01_zero_command_gives_thrust_only`). This
+           does not show MIX-P01, which asks for a Drake derivation.
          - MIX-P02: outputs in `[0, 1]` for arbitrary finite inputs
            (deterministic + proptest, 256/4096 cases).
          - MIX-P03: torque-direction signs preserved under saturation
@@ -24,10 +25,10 @@ artifacts:
          - NaN/∞ inputs sanitised to zero, no propagation.
          - Negative thrust clipped to zero (motors cannot reverse).
 
-      v0.5 will formalise the matrix derivation via a Drake
-      MultibodyPlant export — same mixer numerically, sourced from
-      first-principles airframe geometry; `motors_to_torque_signs`
-      helper makes the reverse mapping unit-testable today.
+      Not covered: the matrix is written by hand and no test compares it
+      with an independent description of the airframe.
+      `motors_to_torque_signs`, used by these tests and by the analytic
+      simulators, reads the same matrix.
     tags: [verification, falcon, mixer, control-allocation, v0.4]
     fields:
       method: automated-test
@@ -38,8 +39,6 @@ artifacts:
         - run: cargo test -p relay-mix-quad --release
         - run: PROPTEST_CASES=4096 cargo test -p relay-mix-quad
     links:
-      - type: verifies
-        target: SWREQ-FALCON-MIX-P01
       - type: verifies
         target: SWREQ-FALCON-MIX-P02
       - type: verifies
