@@ -5,7 +5,7 @@
 toolchain pin in `MODULE.bazel`)
 **Source:** PulseEngine `rules_wasm_component` repository
 **Underlying runtime:** witness's embedded `wasmtime`-based runner
-+ optional `--harness <cmd>` mode (not yet used by falcon)
++ optional `--harness <cmd>` mode (used by falcon for the cascade)
 
 ## Use in falcon
 
@@ -22,9 +22,13 @@ Falcon's witness pipeline today:
   black_box-wrapped exports; WASI-free `wasm32-unknown-unknown`
   build.
 - **//:falcon-cascade-coverage** (v0.13, `tags=["manual"]`) — full
-  cascade target; instrument-stage succeeds, run-stage blocked by
-  the upstream WASI gap (deferred to v0.14.x via `--harness
-  wasmtime+WASI`).
+  cascade target; by the latest record witness cannot parse the fused
+  component
+  ([#145](https://github.com/pulseengine/relay/issues/145)).
+- **//:falcon-cascade-step-coverage** (v1.80) — the cascade through a
+  synchronous copy of its component, run with `--harness` and
+  `host/witness-wasi-harness`; 299 of 2,006 branches taken, measured
+  locally, not in CI (FV-RELAY-STREAM-016).
 
 ## Cross-standard classification
 
@@ -37,10 +41,10 @@ Falcon's witness pipeline today:
 
 ## Qualification approach
 
-witness's role is **measurement**, not proof. A measurement-only
-tool failure mode is undercount (the LCOV report claims branches
-weren't hit when they were, or vice versa). Falcon's
-cross-confirmation:
+witness's role is **measurement**, not proof. A measuring tool can
+fail in both directions: it can miss something that was run, and it
+can report something as shown that was not. Falcon's
+cross-confirmation, for branch counts only:
 
 | witness claim                    | Independent confirmation                                  |
 |----------------------------------|-----------------------------------------------------------|
@@ -48,11 +52,15 @@ cross-confirmation:
 | Branch hit counts                | The smoke subject (WAT) has a known decision shape; the v0.14.1 Rust subject has three distinct entry points each exercising a known branch — observed counts match expectation |
 | LCOV format conformance          | Standard LCOV consumers (lcov, genhtml) parse the output |
 
-A witness undercount would not affect the *correctness* of the
-verified safety chain — it would just produce overly-pessimistic
-coverage evidence. The technique-class diversity already gives
-falcon belt-and-braces evidence (Verus + Kani prove the property;
-witness only reports on the test suite's structural reach).
+An undercount makes the coverage evidence look worse than it is. A
+wrong "full MC/DC" or "proved" makes it look better, and nothing in
+the table above would find that. Released versions of witness,
+including 0.22.0 pinned here and 0.46.4, have such a known fault: they
+can report a decision as fully covered, or a condition as proved, when
+it is not (see the [0.46.4 release page](https://github.com/pulseengine/witness/releases/tag/v0.46.4)).
+falcon therefore uses no "full" or "proved" result from witness as
+evidence. It uses only counts of branches taken, and the counts on
+the composed cascade have not been checked by a second method.
 
 ## Validation evidence
 
@@ -69,9 +77,8 @@ witness only reports on the test suite's structural reach).
 ## Honestly out of scope
 
 - A formal TQR. v1.0 work.
-- Cascade-target run-stage: blocked by WASI gap. Until the
-  `--harness wasmtime+WASI` runner lands, the cascade target is
-  `tags=["manual"]` and produces instrument-stage evidence only.
+- Coverage of the cascade in CI: the cascade targets are
+  `tags=["manual"]` and no automated check runs them.
 - Source-line LCOV records: empty (`TN:wasm-bytecode` header only)
   because release-profile wasm carries no DWARF. Adding `debug =
   true` would emit DWARF but balloons the module; tracked as a

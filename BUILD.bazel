@@ -1150,8 +1150,8 @@ synth_compile(
 #   rules_rust crate-universe setup this workspace doesn't carry
 #   today. cargo-built recipe in FV-FALCON-COV-004 still applies.
 #
-# Closes DO-178C A-7.5 / A-7.6 (FV-FALCON-COV-001 / 004 / 005).
-# Real-component MC/DC via the WASI subprocess harness (//host/witness-wasi-harness,
+# Would give branch counts, not DO-178C A-7.5 / A-7.6 evidence (FV-FALCON-COV-001 / 004 / 005).
+# Real-component run via the WASI subprocess harness (//host/witness-wasi-harness,
 # now a real rust_binary — the #145 harness blocker is CLOSED). Still manual: the
 # bundled `witness instrument` fails to parse the fused cascade's COMPONENT-model
 # binary ("failed to parse export section") — witness expects a core module, the

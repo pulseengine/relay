@@ -38,6 +38,4 @@ artifacts:
         - run: cargo test -p falcon-sitl-hover
     links:
       - type: verifies
-        target: SWREQ-FALCON-MIX-P01
-      - type: verifies
         target: SWREQ-FALCON-RATE-P01

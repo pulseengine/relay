@@ -1,11 +1,11 @@
 artifacts:
   - id: FV-RELAY-STREAM-016
     type: sw-verification
-    title: "Composed cascade MC/DC populated via sync sibling + harness invoke-name fix (v1.80, #202)"
+    title: "Composed cascade branch counts populated via sync sibling + harness invoke-name fix (v1.80, #202)"
     status: implemented  # set back from verified (2026-12-22, #415): the coverage measurement runs in no automated check
     description: >
       Verifies SWREQ-RELAY-STREAM-P16. The composed flight-control cascade's
-      MC/DC branches are now EXERCISED by the witness WASI harness, closing the
+      branches are now EXERCISED by the witness WASI harness, closing the
       #202 "invokes nothing / 0 branches" gap.
 
       Evidence (reproduced locally, bazel 9.1.1 + nix witness toolchain v0.22.0):

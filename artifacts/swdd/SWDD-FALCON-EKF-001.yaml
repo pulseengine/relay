@@ -37,10 +37,11 @@ artifacts:
           - else: K = P*H^T*(H*P*H^T + R)^-1; state += K*residual
           - joseph form covariance update for numerical stability
 
-      Verus properties verified (see SWREQ-FALCON-EKF-P01..P04).
+      Properties asked for: SWREQ-FALCON-EKF-P01..P04. No Verus proof of
+      the estimator exists.
 
-      Drake integration: airframe-specific noise covariances are
-      derived from the Drake MultibodyPlant (sensor placement,
+      Drake integration (planned, not built): airframe-specific noise
+      covariances are to be derived from the Drake MultibodyPlant (sensor placement,
       moment of inertia tensor). Single source of truth.
     tags: [falcon, ekf, detailed-design, verus, drake]
     fields:

@@ -19,6 +19,7 @@ composition (`proofs/lean/`). The PX4-DNA control cascade has no Verus
 target, and the IEKF estimator is property-tested. witness exercised
 299/2006 branches on the composed cascade through a sync sibling
 component (falcon-v1.80.0, [#213](https://github.com/pulseengine/relay/pull/213));
+this is a count of branches taken, not checked by a second method.
 MC/DC on the flight component itself is not measured yet
 ([#145](https://github.com/pulseengine/relay/issues/145)). The plain engine
 mirrors are checked against the strip of their Verus source for 3 of 16

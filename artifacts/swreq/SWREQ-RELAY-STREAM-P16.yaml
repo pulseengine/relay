@@ -1,7 +1,7 @@
 artifacts:
   - id: SWREQ-RELAY-STREAM-P16
     type: sw-req
-    title: "STREAM-P16 (v1.80) — composed cascade MC/DC: harness-drivable sync entry point + WIT-name invoke fix (#202)"
+    title: "STREAM-P16 (v1.80) — composed cascade branch coverage: harness-drivable sync entry point + WIT-name invoke fix (#202)"
     status: implemented  # set back from verified (2026-12-22, #415): the coverage measurement runs in no automated check
     release: falcon-v1.144.0  # moved from v1.143 (owner 2026-11-24): its step reads a bazel-bin witness report that needs the Bazel coverage build
     description: >

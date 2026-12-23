@@ -52,13 +52,14 @@ artifacts:
       static fusion). No runtime topic-name lookup, no router thread.
       Each variant world (falcon-quad, falcon-hex, falcon-coax,
       falcon-vtol, falcon-fw) shares the cascade components but
-      provides a variant-specific mixer (Drake-derived geometry,
-      Verus-checked) and exports a variant-specific stream<motor-pwm>
+      provides a variant-specific mixer (a Drake-derived geometry
+      and a Verus check are planned, not built) and exports a variant-specific stream<motor-pwm>
       shape.
 
       Verification stratification:
         - cFS-DNA: existing Verus + Rocq + Lean tracks unchanged
-        - PX4-DNA: new components carry the full overdo chain
+        - PX4-DNA: the full overdo chain is the goal; Kani, property
+          tests and Lean exist, Verus proofs of the control cascade do not
         - Cross-DNA: end-to-end SITL exercises the integration
 
       DECOMPOSED 2026-10-22 (#261, AADL first, then allocate). The

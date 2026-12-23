@@ -34,7 +34,7 @@ artifacts:
       is the f32 command buffer on the F100 side, before PWM quantisation; the
       f32-to-duty mapping is a separate property (monotonic, exact at 0 and
       1); legitimate input is finite and in [0.0, 1.0] per
-      SWREQ-FALCON-MIX-P01, and anything else is a relay contract violation
+      SWREQ-FALCON-MIX-P02, and anything else is a relay contract violation
       the F100 may map to OFF. The simulated silent-M7 SITL test named in the
       criteria below does not exist yet.
     tags: [falcon, partition, failsafe, f100, gale, actuator-path, safety, v1.123]

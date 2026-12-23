@@ -22,11 +22,15 @@ mixer) into one verified organism. *leeloo, not frankenstein.*
   services. EKF innovation emits through event services. geofence
   trips through limit-checker. mission ops *is* the outer ring of the
   control loop, not a separate process talking to it over a pipe.
-- **verified at every layer**: every component carries the
+- **verified in several layers**: the goal is the
   [overdo chain](https://pulseengine.eu/blog/overdoing-the-verification-chain/)
-  — Verus + Rocq + Lean + Kani + proptest + tokio-rs/loom + sanitizers
-  + cargo-mutants + witness MC/DC + rivet traceability + sigil signed
-  evidence + criterion regression budget.
+  for every component. it isn't reached yet. the control cascade has Kani
+  harnesses and property tests, and Lean proofs about the mathematics of
+  the control law; it has no Verus proof. the
+  [verification matrix](#verification-matrix-per-new-component) names
+  what is there and what is planned. MC/DC with witness is planned; it is
+  not measured on the flight component yet
+  ([#145](https://github.com/pulseengine/relay/issues/145)).
 - **six safety domains, one chain**: DO-178C DAL-A (EASA U-space,
   military UAS), ISO 26262 ASIL-D (automotive look-aside),
   IEC 61508 SIL-4 (general FS), IEC 62304 Class C (medical delivery),
@@ -94,77 +98,51 @@ falcon is **probably not** for you if you want:
 
 ## quickstart — three runnable examples
 
-each example exercises the whole pulseengine stack: WIT-typed
+the whole pulseengine stack, which the examples aim at: WIT-typed
 components → meld static fusion → kiln runtime (sim) or synth AOT
-(hardware) → witness coverage → sigil signed bundle → rivet
+(hardware) → sigil signed bundle → rivet
 traceability evidence.
 
 ### example 1: `falcon-hello` (v0.1)
 
-minimum viable flight stack. boots, answers QGroundControl's
-heartbeat, blinks status LED. no flight dynamics, no control law —
-just proves the pipeline.
+two processes: one sends a MAVLink heartbeat over UDP once a second, the
+other receives and decodes it. no flight dynamics, no control law. it is a
+native program: no WASM and no signature.
 
 ```sh
-cd examples/falcon-hello
-bazel build //...                          # compile WASM components
-meld fuse falcon-hello.world.wit \
-  --output target/falcon-hello.bundle.wasm # static fusion
-kiln run target/falcon-hello.bundle.wasm \
-  --mavlink serial:///dev/ttyUSB0          # speak MAVLink to QGC
-
-# in QGroundControl: vehicle appears, heartbeat lights up.
+cargo run -p falcon-hello -- --mode gcs       # in one terminal
+cargo run -p falcon-hello -- --mode vehicle   # in another
 ```
 
-exercises: wit-bindgen, meld, kiln, relay-mavlink, relay-software-bus.
+exercises: relay-mavlink, relay-ekf-stub.
 
 ### example 2: `falcon-ekf-bench` (v0.2)
 
 complementary-filter attitude estimator on a synthetic IMU log.
-no hardware. produces signed MC/DC coverage + Verus proof certificate
-+ rivet evidence link.
+no hardware. compares the estimate with the known attitude and fails if
+the error is above its limits. it is a native test program: no WASM, no
+signature and no MC/DC measurement.
 
 ```sh
-cd examples/falcon-ekf-bench
-bazel test //:verus_falcon_ekf             # Verus contracts pass
-bazel test //:kani_falcon_ekf              # bounded model checking
-bazel test //:proptest_falcon_ekf          # randomized property tests
-witness instrument target/falcon-ekf.wasm \
-  -o target/falcon-ekf.cov.wasm
-witness run --harness "cargo test" \
-  --module target/falcon-ekf.cov.wasm      # MC/DC measurement
-witness report --format json               # signed coverage envelope
-sigil sign target/falcon-ekf.wasm          # in-toto attestation
-rivet validate                              # link integrity
-rivet coverage                              # evidence-to-req map
+cargo run -p falcon-ekf-bench --release                 # without noise
+cargo run -p falcon-ekf-bench --release -- --noise 0.2  # with sensor noise
 ```
 
-exercises: wit-bindgen, meld, kiln, witness, sigil, rivet, the full
-verification chain (Verus + Kani + proptest + MC/DC).
+exercises: relay-ekf.
 
 ### example 3: `falcon-sitl-hover` (v0.3)
 
-headless lockstep SITL — **Gazebo Harmonic** (LTS to sep-2028) with
-PX4 sitl conventions (`make px4_sitl gz_x500` is the 2025 reference)
-driving simulated IMU / GPS / baro into the falcon component graph.
-EKF + rate stabilizer + attitude controller + mixer run inside the
-WASM components; motors converge to hover thrust. byte-identical
-given seed. produces a rerun.io `.rrd` file for replay and audit.
+closed-loop simulation in one native process, without Gazebo, MAVLink or
+WASM. a simple simulated quadcopter flies fixed scenarios (rate step,
+disturbance, hover, attitude, mission, fault and others); the program
+fails if a scenario misses its limits. it uses the first control cascade
+(relay-ekf, relay-rate, relay-att, relay-pos), not today's flight core.
+flights in Gazebo are in `examples/falcon-sitl-gz`.
 
 ```sh
-cd examples/falcon-sitl-hover
-bazel test //...                            # full overdo chain green
-falcon-sim run --world falcon-quad \
-  --backend gazebo-harmonic --headless \
-  --seed 42 --duration 30s \
-  --record hover.rrd                        # deterministic SITL run
-sigil sign hover.rrd                        # signed evidence artifact
-rerun hover.rrd                             # replay + inspect
+cargo run -p falcon-sitl-hover --release                      # all scenarios
+cargo run -p falcon-sitl-hover --release -- --scenario hover  # one of them
 ```
-
-exercises: the entire control cascade (EKF → rate → att → pos → mix),
-deterministic Gazebo Harmonic SITL via MAVLink lockstep, rerun.io
-evidence recording, full overdo chain on every component.
 
 ## release history & forward plan
 
@@ -194,15 +172,20 @@ obstacle-aware geofence), the full driver suite, and hygiene follow-ups.
 
 ## verification matrix (per new component)
 
-each control-cascade component carries the full overdo chain. (The v0.21+
-verified cascade is **relay-iekf** (estimator), **relay-geo** (geometric
-attitude/position), **relay-adrc** (inner rate loop), **relay-mix-quad**
-(allocation) — replacing the legacy ekf/rate/att/pos/mix column names below.
-Actually landed: a kernel-checked **Lean Lyapunov** proof for relay-geo, **Kani**
-harnesses for the mixer + the relay-fsm safety, NEES estimator-consistency, and
-the compositional-WCET proof — see `proofs/` and `CHANGELOG.md`.)
+the table is the goal for each control-cascade component: **relay-iekf**
+(estimator), **relay-geo** (geometric attitude control),
+**relay-adrc** (inner rate loop) and **relay-mix-quad** (allocation). the
+position loop is part of **falcon-core**.
 
-| chain layer | relay-iekf | relay-adrc | relay-geo | relay-geo | relay-mix-quad |
+built today: Kani harnesses and property tests in all four, Lean proofs
+about idealized attitude and position control laws and about the timing composition
+(`proofs/lean/`), and consistency tests of the estimator. not built: Verus
+proofs, abstract interpretation, tokio-rs/loom, Miri or sanitizer runs and
+cargo-mutants runs in CI, and MC/DC. translation validation of the cascade
+by loom is not used as evidence yet. what a cell names is what is meant to
+be shown, not a result.
+
+| chain layer | relay-iekf | relay-adrc | relay-geo | falcon-core (position loop) | relay-mix-quad |
 |---|---|---|---|---|---|
 | Lean / Rocq (math) | EKF observability theorem | Lyapunov of rate loop | quaternion-error invariants | cascade stability | mixer geometry validity |
 | Verus (SMT) | numerical bounds, state invariants | PID coefficient bounds, anti-windup | quaternion normalization | setpoint bounds | matrix arithmetic |
@@ -213,7 +196,7 @@ the compositional-WCET proof — see `proofs/` and `CHANGELOG.md`.)
 | tokio-rs/loom | host-side sensor reading | n/a | n/a | n/a | n/a |
 | Miri / sanitizers | unsafe-region scan | n/a | n/a | n/a | n/a |
 | cargo-mutants | test-adequacy on EKF | on PID | on quaternion | on mission | on mixer |
-| witness MC/DC | post-codegen WASM | post-codegen WASM | post-codegen WASM | post-codegen WASM | post-codegen WASM |
+| witness MC/DC | not measured yet | not measured yet | not measured yet | not measured yet | not measured yet |
 | rivet | every req linked to evidence | same | same | same | same |
 
 ## six-domain credit alignment
@@ -283,41 +266,56 @@ shared cross-DNA flows:
 
 four-tier testing pyramid. each tier closes a different blind spot
 (per the [overdo principle](https://pulseengine.eu/blog/overdoing-the-verification-chain/)).
-all tiers run in CI; only the bottom tier needs hardware.
+the table names the workflow and step that runs each part, or says that
+nothing runs it. "PR" is a pull request, "queue" the merge queue, "main" a
+push to main.
 
-| tier | what | tooling | byte-identical | when |
-|---|---|---|---|---|
-| 1: component proofs | Verus / Rocq / Lean / Kani / proptest / witness MC/DC | bazel + rules_verus / rules_lean / rules_rocq_rust | yes | every push |
-| 2: lockstep SITL | full cascade in deterministic sim | **Gazebo Harmonic** (primary) · **MuJoCo 3** (secondary) | yes (seeded, headless) | every push |
-| 3: differential SITL | second-opinion physics + ArduPilot guidance comparison | MuJoCo 3 + ArduPilot SITL | yes per backend | nightly |
-| 4: HITL | falcon AOT binary on STM32H7 + Pixhawk 6X | custom HITL harness (we author it — no off-the-shelf WASM-on-MCU framework exists in 2025-2026) | reproducible | release gates v0.6+ |
+| tier | what | workflow: step | when |
+|---|---|---|---|
+| 1: component proofs | Verus, 19 targets: the cFS-DNA engines, relay-primitives, relay-mavlink and relay-nid; none of the control cascade | `verus.yml`: Run every Verus proof | PR, queue, main; skipped if no crate or Bazel file changed |
+| | Rocq + Gappa | `rocq.yml`: Kernel-check every Rocq + Gappa proof | main; PR if the proofs, `relay-math`, `MODULE.bazel` or the workflow changed |
+| | Lean | `lean.yml`: Kernel-check every Lean proof | main; PR if the proofs or the workflow changed |
+| | Kani, one job per listed crate | `kani.yml`: Kani verify | queue, if a relevant file changed |
+| | unit tests + proptest | `ci.yml`: cargo test | PR, queue, main |
+| | witness MC/DC on the flight component | not run in CI ([#145](https://github.com/pulseengine/relay/issues/145)) | not measured yet |
+| 2: closed-loop simulation | flight core and supervisor on the repository's own simulated vehicle, with randomised campaigns | `ci.yml`: Closed-loop safety suite + dispersion campaigns | PR, queue, main |
+| | the WebAssembly components against the native code on that vehicle | `ci.yml`: cascade vs cascade-split twin, seam tests on both, both vs the mirror | PR, queue, main |
+| | native flight core, 25 s hover in **Gazebo Harmonic** | `gazebo.yml`: Native cascade through the real bridge | PR, queue, main |
+| | the WebAssembly component, 25 s hover in Gazebo, each motor command compared with the native code | `gazebo.yml`: Compose the published cascade and fly it through gz | PR, queue, main |
+| | longer hovers, analytic and in Gazebo | `soak.yml` | nightly |
+| 3: differential simulation | second physics engine (**MuJoCo 3**) and comparison with ArduPilot guidance | planned, not run in CI | not built yet |
+| 4: hardware in the loop | flight computer on a real board, simulator on a host | planned, not run in CI; the link code in `falcon-hitl` is tested in one process only | not built yet |
 
-**why Gazebo Harmonic as primary**: it's the PX4-default 2025 SITL
-stack with built-in MAVLink lockstep; jMAVSim is deprecated. PX4 v1.16
-added deterministic build hashes that pair with Gazebo's seeded fixed-
-step lockstep for full pipeline reproducibility.
+**what is reproducible**: `falcon-plant`, the repository's lockstep
+simulated vehicle, gives the same bytes for the same seed and the same
+motor commands; a test in `ci.yml` checks that. the Gazebo flights are not
+byte-identical from run to run: the server runs in real time and the
+flight code follows its sensor stream. what the Gazebo run does compare bit
+for bit is the WebAssembly component against the native code, fed the same
+inputs.
 
-**why MuJoCo 3 as secondary**: CPU-deterministic, byte-identical given
-seed, 50-200× real-time, Apache-2.0. perfect for fast CI runs and
-differential testing against Gazebo.
+**why Gazebo Harmonic as primary**: PX4 uses it for its own simulation,
+so its models and conventions carry over.
+
+**why MuJoCo 3 as the planned second engine**: a second, independent
+physics engine that runs on the CPU, Apache-2.0. whether it gives the same
+result on every run has not been measured here.
 
 **why not Isaac Sim / Genesis / Project AirSim**: GPU non-determinism
 or closed-source. cannot produce certifiable byte-identical evidence.
 (Genesis stays on the shelf for massive-batch proptest fuzzing where
 throughput beats determinism — v0.5+ maybe.)
 
-**Drake's special role**: not the runtime sim. instead, Drake derives
-per-airframe `MultibodyPlant` models symbolically from URDF/SDF, and
-those derivations feed the Verus mixer-geometry proofs *and* the
-Gazebo SDF. one source of truth for the plant model, used by both the
-simulator and the proof. **falcon would be the first published WASM
-flight stack + SymPy/Drake-derived plant + Verus/Lean attestation
-combination.** no public precedent.
+**planned: one source for the vehicle geometry**. the idea is to derive
+each airframe's model with Drake from URDF/SDF and to use it for the mixer
+matrix, the proofs and the Gazebo world alike. none of this is built. today
+the mixer matrix is written by hand, the Gazebo world is written by hand to
+match it, and unit tests check the mixer's signs and limits.
 
-**visualization**: [rerun.io](https://rerun.io) for live + signed
-`.rrd` evidence (chunks content-addressed by sigil), Foxglove for
-post-hoc mcap review by auditors, PlotJuggler for time-series diff in
-CI. all three are MIT/Apache, headless-capable.
+**planned: signed flight recordings**. the idea is [rerun.io](https://rerun.io)
+`.rrd` files signed with sigil, with Foxglove and PlotJuggler for review.
+none of this is built. today `gazebo.yml` stores a video, unsigned, of an extra
+20 s flight of the native code (step: Record the flight).
 
 ## airframe variants
 
@@ -331,8 +329,8 @@ CI. all three are MIT/Apache, headless-capable.
 
 motor count and mixer geometry are baked into each world's exported
 `stream<motor-pwm>` type. the control-cascade components are shared
-across variants; only the mixer is airframe-specific (and Verus-checked
-against the airframe geometry).
+across variants; only the mixer is airframe-specific. a check of the mixer
+against the airframe geometry is planned.
 
 ## dna donors — what we steal from
 
@@ -348,9 +346,8 @@ prior art:
   primitives + symbolic dynamics derivation. leaf-system + port +
   diagram pattern. SOS-based stability proofs, HJB reachability,
   MPC, QP-based control allocation. BSD-3, formal-methods-friendly.
-  used in falcon to derive each airframe's verified mixer geometry
-  from first principles, with the same `MultibodyPlant` feeding both
-  the Verus proofs and the Gazebo SDF — single source of truth.
+  planned, not built: deriving each airframe's mixer geometry from one
+  `MultibodyPlant` that also feeds the proofs and the Gazebo SDF.
   external validation: [arxiv 2405.20502](https://arxiv.org/pdf/2405.20502)
   (TRI's SOS-based quadrotor safety certificates).
 - **[F´ (F-Prime, NASA JPL)](https://github.com/nasa/fprime)** — port
@@ -374,39 +371,16 @@ dishonorable mention:
 
 ## where to look in this tree
 
-```
-relay/
-├── falcon/
-│   └── README.md             (this file)
-├── wit/
-│   ├── worlds/
-│   │   └── relay-falcon.wit  (the falcon-quad world spec)
-│   ├── interfaces/
-│   │   ├── relay-control/    (typed control-cascade streams)
-│   │   └── relay-mavlink/    (MAVLink protocol bridge)
-│   └── components/
-│       └── {ekf,attitude-control,rate-control,pos-control,mixer}/
-├── crates/
-│   └── relay-{ekf,att,rate,pos,mix,mavlink}/
-├── host/
-│   └── relay-{imu,gps,mag,baro,pwm}/
-├── examples/
-│   ├── falcon-hello/         (v0.1: MAVLink heartbeat)
-│   ├── falcon-ekf-bench/     (v0.2: verified EKF)
-│   └── falcon-sitl-hover/    (v0.3: full cascade in SITL)
-├── proofs/
-│   ├── verus/control/        (numerical stability)
-│   ├── lean/control/         (Lyapunov, cascade WCET)
-│   └── rocq/control/         (matrix invariants)
-└── artifacts/
-    ├── sysreq/STKH-FALCON-001.yaml          (stakeholder req)
-    ├── sysreq/SYSREQ-FALCON-*.yaml          (system reqs)
-    ├── swreq/SWREQ-FALCON-*.yaml            (sw reqs / Verus properties)
-    ├── swarch/SWARCH-FALCON-001.yaml        (dual-DNA architecture)
-    ├── swdd/SWDD-FALCON-*.yaml              (design descriptions)
-    ├── features/FEAT-FALCON-v*.yaml         (release milestones)
-    └── verification/FV-FALCON-*.yaml        (formal verification)
-```
+| folder | what is there |
+|---|---|
+| `crates/falcon-core` | the flight core with the position loop, and its supervisor |
+| `crates/relay-iekf`, `relay-geo`, `relay-adrc`, `relay-mix-quad` | estimator, attitude control, rate loop, mixer |
+| `crates/falcon-plant` | the simulated vehicle |
+| `wasm/cm` | the flight stack's WebAssembly components |
+| `wit/falcon-cascade` | the interface of the synchronous cascade components |
+| `examples` | the examples above, benches and `falcon-sitl-gz` for flights in Gazebo |
+| `proofs/lean`, `proofs/rocq`, `proofs/gappa` | the proofs; the Verus targets are in `BUILD.bazel` |
+| `artifacts` | requirements, design and verification records |
 
 ## related projects
 
@@ -423,8 +397,8 @@ relay/
   RTOS (Zephyr-replacement for ASIL-D); the embedded host for falcon
   on real silicon.
 - **[witness](https://github.com/pulseengine/witness)** — MC/DC
-  branch coverage for WASM; produces the structural-coverage evidence
-  in falcon's overdo chain.
+  branch coverage for WASM. falcon uses only its counts of branches
+  taken, on small examples and one build of the cascade.
 - **[sigil](https://github.com/pulseengine/sigil)** — supply-chain
   signing; produces the in-toto envelopes around falcon binaries
   and evidence artifacts.

@@ -14,41 +14,45 @@ artifacts:
       Mixer matrix (X-configuration, motors numbered 1..4 clockwise
       from front-right):
 
-        |m1|     | 1  -1   1   1 |   |roll  |
-        |m2|  =  |-1   1   1   1 | * |pitch |
-        |m3|     | 1   1  -1   1 |   |yaw   |
-        |m4|     |-1  -1  -1   1 |   |thrust|
+        |m1|     |-1   1  -1   1 |   |roll  |
+        |m2|  =  |-1  -1   1   1 | * |pitch |
+        |m3|     | 1  -1  -1   1 |   |yaw   |
+        |m4|     | 1   1   1   1 |   |thrust|
 
-      Saturation handling (MIX-P03 priority order):
-        1. Find max(m_i) and min(m_i).
-        2. If max > 1.0: scale all m_i to keep max = 1.0
-           (preserves thrust direction, sacrifices yaw authority).
-        3. If min < 0.0 after step 2: reduce yaw command, retry.
-        4. If still saturated: reduce roll/pitch, retry.
-        5. Clamp each m_i to [0.0, 1.0].
+      Axes: x forward, y right, z down. +roll lowers the right side,
+      +pitch raises the nose, +yaw turns clockwise seen from above.
+      Motors 1 and 3 turn clockwise, 2 and 4 counter-clockwise.
 
-      Mixer matrix derivation: each m_i column is derived
-      symbolically from the Drake MultibodyPlant of the falcon-quad
-      airframe (rotor position relative to CoM, thrust direction,
-      yaw-reaction-torque sign). Same plant feeds the Gazebo SDF
-      used in SITL.
+      Saturation handling on the flight path (`mix_thrust_floor`):
+        1. Compute each motor's torque part, without thrust.
+        2. Find the largest factor s in [0, 1] that keeps every motor
+           in [floor, 1].
+        3. Scale the torque on all three axes by s. The collective
+           thrust stays as commanded, unless it is below the floor.
+        4. Clamp each motor to [floor, 1].
+      With one failed rotor, `mix_rotor_out` is used instead: it holds
+      that motor at 0 and gives up yaw control.
 
-      For other variants (falcon-hex, falcon-coax, falcon-vtol,
-      falcon-fw), separate SWDD-FALCON-MIX-*-001 artifacts describe
-      the variant-specific matrix derivation.
-    tags: [falcon, mixer, control-allocation, drake, falcon-quad]
+      Origin of the matrix: written by hand from the rotor positions and
+      turning directions above (`MIXER_X`). The Gazebo world is written
+      by hand too, aligned to this matrix. No automated check compares
+      the two, and neither has been compared with a real frame. The
+      derivation from one Drake model (SWREQ-FALCON-MIX-P01) is not
+      built.
+
+      Other variants (falcon-hex, falcon-coax, falcon-vtol, falcon-fw)
+      have no detailed design record yet.
+    tags: [falcon, mixer, control-allocation, falcon-quad]
     fields:
       unit: crates/relay-mix-quad/plain/src/lib.rs
-      function: "MixerQuad::allocate"
-      algorithm: "Static 4x4 matrix multiply + priority-preserving saturation."
+      function: "QuadMixer::mix_thrust_floor, QuadMixer::mix_rotor_out"
+      algorithm: "Static 4x4 matrix multiply; torque scaled down at saturation, thrust kept."
       tick-rate: "1 kHz"
       variant: "falcon-quad (X-configuration)"
-      derivation-source: "Drake MultibodyPlant — drake/falcon-quad.urdf"
+      derivation-source: "written by hand: MIXER_X in crates/relay-mix-quad/plain/src/lib.rs"
     links:
       - type: refines
         target: SWARCH-FALCON-001
-      - type: satisfies
-        target: SWREQ-FALCON-MIX-P01
       - type: satisfies
         target: SWREQ-FALCON-MIX-P02
       - type: satisfies

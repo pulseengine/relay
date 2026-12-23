@@ -17,14 +17,17 @@
 //!     M4         M1
 //!       \       /
 //!        \  +x /
-//!  +y --- center ---
+//!      --- center --- +y
 //!        /     \
 //!       /       \
 //!     M3         M2
 //!         (back)
 //! ```
 //!
-//! Spin directions (standard PX4 quad-x): M1, M3 CW; M2, M4 CCW.
+//! Spin directions, seen from above: M1, M3 CW; M2, M4 CCW. This is not
+//! PX4's layout: there only motor 1 has the same place, and the motor at
+//! every place turns the other way. Check every motor of a real frame
+//! against the motor table below.
 //! Diagonal pairs share spin direction so net yaw reaction is zero
 //! at hover.
 //!
@@ -49,19 +52,18 @@
 //! above. CW motors (M1, M3) spin less, CCW (M2, M4) more so that the
 //! net reaction torque on the airframe spins it +yaw.
 //!
-//! ## Verified properties (v0.4 surrogates for SWREQ-FALCON-MIX-P*)
+//! ## Properties and their status (SWREQ-FALCON-MIX-P*)
 //!
-//! - **MIX-P01** (Drake-derivation precedent): the matrix was derived
-//!   from first-principles in the airframe convention above. v0.5
-//!   formalises this via a Drake MultibodyPlant export. *Test:
-//!   `mix_p01_zero_command_gives_thrust_only`.*
+//! - **MIX-P01** (matrix derived from a Drake model): not built. The
+//!   matrix is written by hand in the airframe convention above.
 //! - **MIX-P02** (no-negative-thrust): every PWM output is clamped to
 //!   `[0, 1]`. *Test: `mix_p02_outputs_in_unit_interval`.*
-//! - **MIX-P03** (saturation handling): when the un-saturated sum
-//!   would exceed `[0, 1]`, an order-preserving scale is applied to
-//!   keep the relative torque ratios intact (thrust first, yaw
-//!   sacrificed last). *Test:
-//!   `mix_p03_saturation_preserves_torque_direction_sign`.*
+//! - **MIX-P03** (saturation handling): the priority order the
+//!   requirement asks for is not built. `mix` lowers
+//!   thrust at the upper limit and clips at 0, which loses torque;
+//!   `mix_thrust_floor` scales all torques alike, `mix_priority` gives
+//!   up yaw before roll/pitch. *Test: `mix_p03_property_single_axis`
+//!   (sign of a roll command, `mix` only).*
 //! - **MIX-P04** (per-variant motor count): falcon-quad exports 4
 //!   motors. Other airframes live in separate crates. *Test: the
 //!   `Motors4` return type is a `[f32; 4]`.*
@@ -195,7 +197,7 @@ impl QuadMixer {
     /// collective thrust — exactly equal to `thrust`. So scaling
     /// torque costs attitude authority, never lift.
     ///
-    /// Invariant (MIX-P05, proved in the verus tree + Kani harness):
+    /// Invariant (MIX-P05, checked with a Kani harness and tests):
     /// for `thrust ∈ [floor, 1]` and `floor ∈ [0, 1]`, every output
     /// motor is in `[floor, 1]` ⊆ `[0, 1]` and finite.
     pub fn mix_thrust_floor(&mut self, torque_body: [f32; 3], thrust: f32, floor: f32) -> [f32; 4] {

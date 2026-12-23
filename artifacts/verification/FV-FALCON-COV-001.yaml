@@ -1,14 +1,14 @@
 artifacts:
   - id: FV-FALCON-COV-001
     type: sw-verification
-    title: "witness MC/DC structural coverage — falcon pipeline wired (v0.13)"
+    title: "witness branch coverage — falcon pipeline wired (v0.13)"
     status: approved
     description: >
-      v0.13 wires the witness MC/DC structural-coverage tool into
+      v0.13 wires the witness coverage tool into
       falcon's Bazel pipeline via the `wasm_module_coverage` rule
-      from `rules_wasm_component`. Closes the DO-178C A-7.5 / A-7.6
-      gap recorded in the v0.12 dossier crosswalk for the
-      demonstration pipeline; the cascade-target run-stage is
+      from `rules_wasm_component`. Shows that the measuring pipeline
+      runs on a small example. It does not close the DO-178C A-7.5 /
+      A-7.6 gap recorded in the v0.12 dossier crosswalk; the cascade-target run-stage is
       blocked by an upstream WASI gap (honestly recorded below).
 
       Two evidence layers:
@@ -32,10 +32,9 @@ artifacts:
              in-fence test vector; the two if_then arms un-hit
              because the test doesn't exercise the already-latched
              or outside-box rising-edge paths).
-           - This is the structural-coverage evidence DO-178C
-             A-7.5 / A-7.6 / EN 50128 A.5 D.43 / IEC 61508-3 B.8
-             require; the branch-counter JSON is the form an
-             assessor reads.
+           - These are counts of branches taken in a small example.
+             They are not the MC/DC evidence that DO-178C A-7.5 or
+             EN 50128 D.43 ask for.
 
       2. Cascade target — `//:falcon-cascade-coverage`,
          `tags = ["manual"]`:
