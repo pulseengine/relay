@@ -197,7 +197,7 @@ impl QuadMixer {
     /// collective thrust — exactly equal to `thrust`. So scaling
     /// torque costs attitude authority, never lift.
     ///
-    /// Invariant (MIX-P05, proved in the verus tree + Kani harness):
+    /// Invariant (MIX-P05, checked with a Kani harness and tests):
     /// for `thrust ∈ [floor, 1]` and `floor ∈ [0, 1]`, every output
     /// motor is in `[floor, 1]` ⊆ `[0, 1]` and finite.
     pub fn mix_thrust_floor(&mut self, torque_body: [f32; 3], thrust: f32, floor: f32) -> [f32; 4] {

@@ -52,8 +52,8 @@ artifacts:
       static fusion). No runtime topic-name lookup, no router thread.
       Each variant world (falcon-quad, falcon-hex, falcon-coax,
       falcon-vtol, falcon-fw) shares the cascade components but
-      provides a variant-specific mixer (Drake-derived geometry,
-      Verus-checked) and exports a variant-specific stream<motor-pwm>
+      provides a variant-specific mixer (a Drake-derived geometry
+      and a Verus check are planned, not built) and exports a variant-specific stream<motor-pwm>
       shape.
 
       Verification stratification:

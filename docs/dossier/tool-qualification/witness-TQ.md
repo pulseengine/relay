@@ -5,7 +5,7 @@
 toolchain pin in `MODULE.bazel`)
 **Source:** PulseEngine `rules_wasm_component` repository
 **Underlying runtime:** witness's embedded `wasmtime`-based runner
-+ optional `--harness <cmd>` mode (not yet used by falcon)
++ optional `--harness <cmd>` mode (used by falcon for the cascade)
 
 ## Use in falcon
 
@@ -22,9 +22,12 @@ Falcon's witness pipeline today:
   black_box-wrapped exports; WASI-free `wasm32-unknown-unknown`
   build.
 - **//:falcon-cascade-coverage** (v0.13, `tags=["manual"]`) — full
-  cascade target; instrument-stage succeeds, run-stage blocked by
-  the upstream WASI gap (deferred to v0.14.x via `--harness
-  wasmtime+WASI`).
+  cascade target; the built-in runner cannot run it because it needs
+  WASI.
+- **//:falcon-cascade-step-coverage** (v1.80) — the cascade through a
+  synchronous copy of its component, run with `--harness` and
+  `host/witness-wasi-harness`; 299 of 2,006 branches taken, measured
+  locally, not in CI (FV-RELAY-STREAM-016).
 
 ## Cross-standard classification
 
@@ -73,9 +76,8 @@ the composed cascade have not been checked by a second method.
 ## Honestly out of scope
 
 - A formal TQR. v1.0 work.
-- Cascade-target run-stage: blocked by WASI gap. Until the
-  `--harness wasmtime+WASI` runner lands, the cascade target is
-  `tags=["manual"]` and produces instrument-stage evidence only.
+- Coverage of the cascade in CI: the cascade targets are
+  `tags=["manual"]` and no automated check runs them.
 - Source-line LCOV records: empty (`TN:wasm-bytecode` header only)
   because release-profile wasm carries no DWARF. Adding `debug =
   true` would emit DWARF but balloons the module; tracked as a

@@ -40,9 +40,10 @@ artifacts:
       priority: must
       verification-criteria: >
         Checked with Kani and tests, not with Verus. Kani shows every
-        output in [0.0, 1.0] and finite for any input to
-        `mix_thrust_floor` and `mix_rotor_out` (the flight path),
-        `mix_priority` and `mix_airmode`. Plain `mix`, which the flight
+        output in [0.0, 1.0] and finite for any torque and thrust, with
+        the floor or idle value in [0.0, 1.0] and a failed-rotor index
+        below 4, in `mix_thrust_floor` and `mix_rotor_out` (the flight
+        path), `mix_priority` and `mix_airmode`. Plain `mix`, which the flight
         path does not use, is covered by tests only
         (`mix_p02_outputs_in_unit_interval`, `mix_p02_property`).
     links:
@@ -66,9 +67,9 @@ artifacts:
       verification-criteria: >
         Saturation reduces lower-priority commands first while
         preserving thrust within limits. Checked with tests only, not
-        with Verus: the turning direction is kept on a single axis, and
-        `mix_priority` keeps at least as much roll as uniform scaling
-        in one example. Kani shows only the output limits, not the
+        with Verus: plain `mix` keeps the sign of a roll command. The
+        order asked for here is not built: `mix_priority` gives up yaw
+        before roll/pitch, the opposite order. Kani shows only the output limits, not the
         order. Not shown: a configurable order. The flight path
         (`mix_thrust_floor`) scales all three axes alike.
     links:

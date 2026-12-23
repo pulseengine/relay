@@ -25,8 +25,10 @@ artifacts:
          - NaN/∞ inputs sanitised to zero, no propagation.
          - Negative thrust clipped to zero (motors cannot reverse).
 
-      Not covered: the matrix is written by hand and no test compares it
-      with an independent description of the airframe.
+      Not covered: the matrix is written by hand. One unit test
+      (`mixern_from_geometry_reproduces_quad_matrix`) rebuilds it from
+      rotor angles and turning directions typed into the test. No test
+      compares it with the Gazebo world or with a real frame.
       `motors_to_torque_signs`, used by these tests and by the analytic
       simulators, reads the same matrix.
     tags: [verification, falcon, mixer, control-allocation, v0.4]
