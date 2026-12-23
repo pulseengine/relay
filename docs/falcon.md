@@ -25,8 +25,10 @@ mixer) into one verified organism. *leeloo, not frankenstein.*
 - **verified at every layer**: every component carries the
   [overdo chain](https://pulseengine.eu/blog/overdoing-the-verification-chain/)
   — Verus + Rocq + Lean + Kani + proptest + tokio-rs/loom + sanitizers
-  + cargo-mutants + witness MC/DC + rivet traceability + sigil signed
-  evidence + criterion regression budget.
+  + cargo-mutants + rivet traceability + sigil signed evidence
+  + criterion regression budget. MC/DC with witness is planned; it is
+  not measured on the flight component yet
+  ([#145](https://github.com/pulseengine/relay/issues/145)).
 - **six safety domains, one chain**: DO-178C DAL-A (EASA U-space,
   military UAS), ISO 26262 ASIL-D (automotive look-aside),
   IEC 61508 SIL-4 (general FS), IEC 62304 Class C (medical delivery),
@@ -94,9 +96,9 @@ falcon is **probably not** for you if you want:
 
 ## quickstart — three runnable examples
 
-each example exercises the whole pulseengine stack: WIT-typed
+the whole pulseengine stack, which the examples aim at: WIT-typed
 components → meld static fusion → kiln runtime (sim) or synth AOT
-(hardware) → witness coverage → sigil signed bundle → rivet
+(hardware) → sigil signed bundle → rivet
 traceability evidence.
 
 ### example 1: `falcon-hello` (v0.1)
@@ -121,26 +123,16 @@ exercises: wit-bindgen, meld, kiln, relay-mavlink, relay-software-bus.
 ### example 2: `falcon-ekf-bench` (v0.2)
 
 complementary-filter attitude estimator on a synthetic IMU log.
-no hardware. produces signed MC/DC coverage + Verus proof certificate
-+ rivet evidence link.
+no hardware. compares the estimate with the known attitude and fails if
+the error is above its limits. it is a native test program: no WASM, no
+signature and no MC/DC measurement.
 
 ```sh
-cd examples/falcon-ekf-bench
-bazel test //:verus_falcon_ekf             # Verus contracts pass
-bazel test //:kani_falcon_ekf              # bounded model checking
-bazel test //:proptest_falcon_ekf          # randomized property tests
-witness instrument target/falcon-ekf.wasm \
-  -o target/falcon-ekf.cov.wasm
-witness run --harness "cargo test" \
-  --module target/falcon-ekf.cov.wasm      # MC/DC measurement
-witness report --format json               # signed coverage envelope
-sigil sign target/falcon-ekf.wasm          # in-toto attestation
-rivet validate                              # link integrity
-rivet coverage                              # evidence-to-req map
+cargo run -p falcon-ekf-bench --release                 # without noise
+cargo run -p falcon-ekf-bench --release -- --noise 0.2  # with sensor noise
 ```
 
-exercises: wit-bindgen, meld, kiln, witness, sigil, rivet, the full
-verification chain (Verus + Kani + proptest + MC/DC).
+exercises: relay-ekf.
 
 ### example 3: `falcon-sitl-hover` (v0.3)
 
@@ -213,7 +205,7 @@ the compositional-WCET proof — see `proofs/` and `CHANGELOG.md`.)
 | tokio-rs/loom | host-side sensor reading | n/a | n/a | n/a | n/a |
 | Miri / sanitizers | unsafe-region scan | n/a | n/a | n/a | n/a |
 | cargo-mutants | test-adequacy on EKF | on PID | on quaternion | on mission | on mixer |
-| witness MC/DC | post-codegen WASM | post-codegen WASM | post-codegen WASM | post-codegen WASM | post-codegen WASM |
+| witness MC/DC | not measured yet | not measured yet | not measured yet | not measured yet | not measured yet |
 | rivet | every req linked to evidence | same | same | same | same |
 
 ## six-domain credit alignment
@@ -287,7 +279,7 @@ all tiers run in CI; only the bottom tier needs hardware.
 
 | tier | what | tooling | byte-identical | when |
 |---|---|---|---|---|
-| 1: component proofs | Verus / Rocq / Lean / Kani / proptest / witness MC/DC | bazel + rules_verus / rules_lean / rules_rocq_rust | yes | every push |
+| 1: component proofs | Verus / Rocq / Lean / Kani / proptest | bazel + rules_verus / rules_lean / rules_rocq_rust | yes | every push |
 | 2: lockstep SITL | full cascade in deterministic sim | **Gazebo Harmonic** (primary) · **MuJoCo 3** (secondary) | yes (seeded, headless) | every push |
 | 3: differential SITL | second-opinion physics + ArduPilot guidance comparison | MuJoCo 3 + ArduPilot SITL | yes per backend | nightly |
 | 4: HITL | falcon AOT binary on STM32H7 + Pixhawk 6X | custom HITL harness (we author it — no off-the-shelf WASM-on-MCU framework exists in 2025-2026) | reproducible | release gates v0.6+ |
