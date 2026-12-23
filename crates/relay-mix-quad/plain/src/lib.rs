@@ -17,14 +17,16 @@
 //!     M4         M1
 //!       \       /
 //!        \  +x /
-//!  +y --- center ---
+//!      --- center --- +y
 //!        /     \
 //!       /       \
 //!     M3         M2
 //!         (back)
 //! ```
 //!
-//! Spin directions (standard PX4 quad-x): M1, M3 CW; M2, M4 CCW.
+//! Spin directions, seen from above: M1, M3 CW; M2, M4 CCW. This is not
+//! PX4's layout, neither in numbers nor in directions; see the motor
+//! table below. Check every motor of a real frame against that table.
 //! Diagonal pairs share spin direction so net yaw reaction is zero
 //! at hover.
 //!
