@@ -105,8 +105,8 @@ traceability evidence.
 
 ### example 1: `falcon-hello` (v0.1)
 
-sends a MAVLink heartbeat over UDP once a second and decodes the
-heartbeats it receives. no flight dynamics, no control law. it is a
+two processes: one sends a MAVLink heartbeat over UDP once a second, the
+other receives and decodes it. no flight dynamics, no control law. it is a
 native program: no WASM and no signature.
 
 ```sh
@@ -114,7 +114,7 @@ cargo run -p falcon-hello -- --mode gcs       # in one terminal
 cargo run -p falcon-hello -- --mode vehicle   # in another
 ```
 
-exercises: relay-mavlink.
+exercises: relay-mavlink, relay-ekf-stub.
 
 ### example 2: `falcon-ekf-bench` (v0.2)
 
@@ -179,9 +179,10 @@ the table is the goal for each control-cascade component: **relay-iekf**
 built today: Kani harnesses and property tests in all four, Lean proofs
 about the control law of relay-geo and about the timing composition
 (`proofs/lean/`), and consistency tests of the estimator. not built: Verus
-proofs, translation validation, abstract interpretation, tokio-rs/loom,
-Miri or sanitizer runs and cargo-mutants runs in CI, and MC/DC. what a
-cell names is what is meant to be shown, not a result.
+proofs, abstract interpretation, tokio-rs/loom, Miri or sanitizer runs and
+cargo-mutants runs in CI, and MC/DC. translation validation of the cascade
+by loom is not used as evidence yet. what a cell names is what is meant to
+be shown, not a result.
 
 | chain layer | relay-iekf | relay-adrc | relay-geo | relay-geo | relay-mix-quad |
 |---|---|---|---|---|---|
@@ -271,8 +272,8 @@ push to main.
 | tier | what | workflow: step | when |
 |---|---|---|---|
 | 1: component proofs | Verus, 19 targets: the cFS-DNA engines, relay-primitives, relay-mavlink and relay-nid; none of the control cascade | `verus.yml`: Run every Verus proof | PR, queue, main; skipped if no crate or Bazel file changed |
-| | Rocq + Gappa | `rocq.yml`: Kernel-check every Rocq + Gappa proof | main; PR if the proofs or `relay-math` changed |
-| | Lean | `lean.yml`: Kernel-check every Lean proof | main; PR if the proofs changed |
+| | Rocq + Gappa | `rocq.yml`: Kernel-check every Rocq + Gappa proof | main; PR if the proofs, `relay-math`, `MODULE.bazel` or the workflow changed |
+| | Lean | `lean.yml`: Kernel-check every Lean proof | main; PR if the proofs or the workflow changed |
 | | Kani, one job per listed crate | `kani.yml`: Kani verify | queue, if a relevant file changed |
 | | unit tests + proptest | `ci.yml`: cargo test | PR, queue, main |
 | | witness MC/DC on the flight component | not run in CI ([#145](https://github.com/pulseengine/relay/issues/145)) | not measured yet |
@@ -369,39 +370,16 @@ dishonorable mention:
 
 ## where to look in this tree
 
-```
-relay/
-├── falcon/
-│   └── README.md             (this file)
-├── wit/
-│   ├── worlds/
-│   │   └── relay-falcon.wit  (the falcon-quad world spec)
-│   ├── interfaces/
-│   │   ├── relay-control/    (typed control-cascade streams)
-│   │   └── relay-mavlink/    (MAVLink protocol bridge)
-│   └── components/
-│       └── {ekf,attitude-control,rate-control,pos-control,mixer}/
-├── crates/
-│   └── relay-{ekf,att,rate,pos,mix,mavlink}/
-├── host/
-│   └── relay-{imu,gps,mag,baro,pwm}/
-├── examples/
-│   ├── falcon-hello/         (v0.1: MAVLink heartbeat)
-│   ├── falcon-ekf-bench/     (v0.2: verified EKF)
-│   └── falcon-sitl-hover/    (v0.3: full cascade in SITL)
-├── proofs/
-│   ├── verus/control/        (numerical stability)
-│   ├── lean/control/         (Lyapunov, cascade WCET)
-│   └── rocq/control/         (matrix invariants)
-└── artifacts/
-    ├── sysreq/STKH-FALCON-001.yaml          (stakeholder req)
-    ├── sysreq/SYSREQ-FALCON-*.yaml          (system reqs)
-    ├── swreq/SWREQ-FALCON-*.yaml            (sw reqs / Verus properties)
-    ├── swarch/SWARCH-FALCON-001.yaml        (dual-DNA architecture)
-    ├── swdd/SWDD-FALCON-*.yaml              (design descriptions)
-    ├── features/FEAT-FALCON-v*.yaml         (release milestones)
-    └── verification/FV-FALCON-*.yaml        (formal verification)
-```
+| folder | what is there |
+|---|---|
+| `crates/falcon-core` | the flight core and its supervisor |
+| `crates/relay-iekf`, `relay-geo`, `relay-adrc`, `relay-mix-quad` | estimator, attitude and position control, rate loop, mixer |
+| `crates/falcon-plant` | the simulated vehicle |
+| `wasm/cm` | the WebAssembly components |
+| `wit/falcon-cascade` | the interface of the cascade components |
+| `examples` | the examples above, benches and `falcon-sitl-gz` for flights in Gazebo |
+| `proofs/lean`, `proofs/rocq`, `proofs/gappa` | the proofs; the Verus targets are in `BUILD.bazel` |
+| `artifacts` | requirements, design and verification records |
 
 ## related projects
 

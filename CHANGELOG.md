@@ -1740,8 +1740,9 @@ reached in 0.352 s with 0.029° steady-state error.
   falcon-quad:
   - `QuadMixer::mix(torque_body, thrust) → [m1, m2, m3, m4]` with
     every output in `[0, 1]`.
-  - X convention (corrected 2026-12-23: not PX4's layout, neither in
-    numbers nor in directions): motors numbered 1–4 clockwise
+  - X convention (corrected 2026-12-23: not PX4's layout; only motor 1
+    has the same place, and every place turns the other way):
+    motors numbered 1–4 clockwise
     from front-right, diagonal pairs spin CW/CCW.
   - Mixer matrix (rows = motors, columns = thrust/roll/pitch/yaw):
 

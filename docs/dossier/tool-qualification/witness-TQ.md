@@ -22,8 +22,8 @@ Falcon's witness pipeline today:
   black_box-wrapped exports; WASI-free `wasm32-unknown-unknown`
   build.
 - **//:falcon-cascade-coverage** (v0.13, `tags=["manual"]`) — full
-  cascade target; the built-in runner cannot run it because it needs
-  WASI.
+  cascade target; witness cannot parse the fused component
+  ([#145](https://github.com/pulseengine/relay/issues/145)).
 - **//:falcon-cascade-step-coverage** (v1.80) — the cascade through a
   synchronous copy of its component, run with `--harness` and
   `host/witness-wasi-harness`; 299 of 2,006 branches taken, measured
