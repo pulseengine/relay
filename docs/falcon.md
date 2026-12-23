@@ -315,18 +315,16 @@ or closed-source. cannot produce certifiable byte-identical evidence.
 (Genesis stays on the shelf for massive-batch proptest fuzzing where
 throughput beats determinism — v0.5+ maybe.)
 
-**Drake's special role**: not the runtime sim. instead, Drake derives
-per-airframe `MultibodyPlant` models symbolically from URDF/SDF, and
-those derivations feed the Verus mixer-geometry proofs *and* the
-Gazebo SDF. one source of truth for the plant model, used by both the
-simulator and the proof. **falcon would be the first published WASM
-flight stack + SymPy/Drake-derived plant + Verus/Lean attestation
-combination.** no public precedent.
+**planned: one source for the vehicle geometry**. the idea is to derive
+each airframe's model with Drake from URDF/SDF and to use it for the mixer
+matrix, the proofs and the Gazebo world alike. none of this is built. today
+the mixer matrix and the Gazebo world are written by hand, separately, and
+unit tests check the mixer's signs and limits.
 
-**visualization**: [rerun.io](https://rerun.io) for live + signed
-`.rrd` evidence (chunks content-addressed by sigil), Foxglove for
-post-hoc mcap review by auditors, PlotJuggler for time-series diff in
-CI. all three are MIT/Apache, headless-capable.
+**planned: signed flight recordings**. the idea is [rerun.io](https://rerun.io)
+`.rrd` files signed with sigil, with Foxglove and PlotJuggler for review.
+none of this is built. today `gazebo.yml` stores a video of the CI flight
+(step: Record the flight), unsigned.
 
 ## airframe variants
 
