@@ -275,23 +275,40 @@ shared cross-DNA flows:
 
 four-tier testing pyramid. each tier closes a different blind spot
 (per the [overdo principle](https://pulseengine.eu/blog/overdoing-the-verification-chain/)).
-all tiers run in CI; only the bottom tier needs hardware.
+the table names the workflow and step that runs each part, or says that
+nothing runs it. "PR" is a pull request, "queue" the merge queue, "main" a
+push to main.
 
-| tier | what | tooling | byte-identical | when |
-|---|---|---|---|---|
-| 1: component proofs | Verus / Rocq / Lean / Kani / proptest | bazel + rules_verus / rules_lean / rules_rocq_rust | yes | every push |
-| 2: lockstep SITL | full cascade in deterministic sim | **Gazebo Harmonic** (primary) · **MuJoCo 3** (secondary) | yes (seeded, headless) | every push |
-| 3: differential SITL | second-opinion physics + ArduPilot guidance comparison | MuJoCo 3 + ArduPilot SITL | yes per backend | nightly |
-| 4: HITL | falcon AOT binary on STM32H7 + Pixhawk 6X | custom HITL harness (we author it — no off-the-shelf WASM-on-MCU framework exists in 2025-2026) | reproducible | release gates v0.6+ |
+| tier | what | workflow: step | when |
+|---|---|---|---|
+| 1: component proofs | Verus, the cFS-DNA mission-layer crates | `verus.yml`: Run every Verus proof | PR, queue, main; skipped if no crate or Bazel file changed |
+| | Rocq + Gappa | `rocq.yml`: Kernel-check every Rocq + Gappa proof | main; PR if the proofs or `relay-math` changed |
+| | Lean | `lean.yml`: Kernel-check every Lean proof | main; PR if the proofs changed |
+| | Kani, one job per listed crate | `kani.yml`: Kani verify | queue, if a relevant file changed |
+| | unit tests + proptest | `ci.yml`: cargo test | PR, queue, main |
+| | witness MC/DC on the flight component | not run in CI ([#145](https://github.com/pulseengine/relay/issues/145)) | not measured yet |
+| 2: closed-loop simulation | flight core and supervisor on the repository's own simulated vehicle, with randomised campaigns | `ci.yml`: Closed-loop safety suite + dispersion campaigns | PR, queue, main |
+| | the WebAssembly components against the native code on that vehicle | `ci.yml`: cascade vs cascade-split twin, seam tests on both, both vs the mirror | PR, queue, main |
+| | native flight core, 25 s hover in **Gazebo Harmonic** | `gazebo.yml`: Native cascade through the real bridge | PR, queue, main |
+| | the WebAssembly component, 25 s hover in Gazebo, each motor command compared with the native code | `gazebo.yml`: Compose the published cascade and fly it through gz | PR, queue, main |
+| | longer hovers, analytic and in Gazebo | `soak.yml` | nightly |
+| 3: differential simulation | second physics engine (**MuJoCo 3**) and comparison with ArduPilot guidance | planned, not run in CI | not built yet |
+| 4: hardware in the loop | flight computer on a real board, simulator on a host | planned, not run in CI; the link code in `falcon-hitl` is tested in one process only | not built yet |
 
-**why Gazebo Harmonic as primary**: it's the PX4-default 2025 SITL
-stack with built-in MAVLink lockstep; jMAVSim is deprecated. PX4 v1.16
-added deterministic build hashes that pair with Gazebo's seeded fixed-
-step lockstep for full pipeline reproducibility.
+**what is reproducible**: `falcon-plant`, the repository's lockstep
+simulated vehicle, gives the same bytes for the same seed and the same
+motor commands; a test in `ci.yml` checks that. the Gazebo flights are not
+byte-identical from run to run: the server runs in real time and the
+flight code follows its sensor stream. what the Gazebo run does compare bit
+for bit is the WebAssembly component against the native code, fed the same
+inputs.
 
-**why MuJoCo 3 as secondary**: CPU-deterministic, byte-identical given
-seed, 50-200× real-time, Apache-2.0. perfect for fast CI runs and
-differential testing against Gazebo.
+**why Gazebo Harmonic as primary**: PX4 uses it for its own simulation,
+so its models and conventions carry over.
+
+**why MuJoCo 3 as the planned second engine**: a second, independent
+physics engine that runs on the CPU, Apache-2.0. whether it gives the same
+result on every run has not been measured here.
 
 **why not Isaac Sim / Genesis / Project AirSim**: GPU non-determinism
 or closed-source. cannot produce certifiable byte-identical evidence.
