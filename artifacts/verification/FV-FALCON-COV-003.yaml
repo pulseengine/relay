@@ -1,7 +1,7 @@
 artifacts:
   - id: FV-FALCON-COV-003
     type: sw-verification
-    title: "witness MC/DC on real Rust source — Geofence subject (v0.14.1)"
+    title: "witness branch coverage on real Rust source — Geofence subject (v0.14.1)"
     status: approved
     description: >
       v0.14.1 extends FV-FALCON-COV-001's witness MC/DC pipeline

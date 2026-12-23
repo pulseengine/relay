@@ -1,7 +1,7 @@
 artifacts:
   - id: FV-FALCON-COV-004
     type: sw-verification
-    title: "Cascade witness MC/DC via wasmtime+WASI subprocess harness (v0.15.1)"
+    title: "Cascade witness branch coverage via wasmtime+WASI subprocess harness (v0.15.1)"
     status: implemented
     description: >
       v0.15.1 closes the cascade-target witness coverage WASI gap

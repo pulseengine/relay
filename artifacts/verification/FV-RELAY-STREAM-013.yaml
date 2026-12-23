@@ -1,7 +1,7 @@
 artifacts:
   - id: FV-RELAY-STREAM-013
     type: sw-verification
-    title: "Witness MC/DC on the composed stream pipeline — parse gap closed, macro fixed, async-invoke gap isolated (v1.75)"
+    title: "Witness branch coverage on the composed stream pipeline — parse gap closed, macro fixed, async-invoke gap isolated (v1.75)"
     status: implemented
     description: >
       NOTE (2026-11-27, #715): //:falcon-cascade-stream-coverage sits on

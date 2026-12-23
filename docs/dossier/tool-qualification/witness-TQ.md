@@ -37,10 +37,10 @@ Falcon's witness pipeline today:
 
 ## Qualification approach
 
-witness's role is **measurement**, not proof. A measurement-only
-tool failure mode is undercount (the LCOV report claims branches
-weren't hit when they were, or vice versa). Falcon's
-cross-confirmation:
+witness's role is **measurement**, not proof. A measuring tool can
+fail in both directions: it can miss something that was run, and it
+can report something as shown that was not. Falcon's
+cross-confirmation, for branch counts only:
 
 | witness claim                    | Independent confirmation                                  |
 |----------------------------------|-----------------------------------------------------------|
@@ -48,11 +48,15 @@ cross-confirmation:
 | Branch hit counts                | The smoke subject (WAT) has a known decision shape; the v0.14.1 Rust subject has three distinct entry points each exercising a known branch — observed counts match expectation |
 | LCOV format conformance          | Standard LCOV consumers (lcov, genhtml) parse the output |
 
-A witness undercount would not affect the *correctness* of the
-verified safety chain — it would just produce overly-pessimistic
-coverage evidence. The technique-class diversity already gives
-falcon belt-and-braces evidence (Verus + Kani prove the property;
-witness only reports on the test suite's structural reach).
+An undercount makes the coverage evidence look worse than it is. A
+wrong "full MC/DC" or "proved" makes it look better, and nothing in
+the table above would find that. Released versions of witness,
+including 0.22.0 pinned here and 0.46.4, have such a known fault: they
+can report a decision as fully covered, or a condition as proved, when
+it is not (see the [0.46.4 release page](https://github.com/pulseengine/witness/releases/tag/v0.46.4)).
+falcon therefore uses no "full" or "proved" result from witness as
+evidence. It uses only counts of branches taken, and the counts on
+the composed cascade have not been checked by a second method.
 
 ## Validation evidence
 
