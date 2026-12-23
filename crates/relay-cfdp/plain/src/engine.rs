@@ -109,7 +109,12 @@ impl TransactionTable {
         MAX_TRANSACTIONS as u32
     }
 
-    pub fn begin_send(&mut self, file_size: u32, max_retransmit: u32) -> Option<u32> {
+    pub fn begin_send(
+        &mut self,
+        file_size: u32,
+        file_checksum: u32,
+        max_retransmit: u32,
+    ) -> Option<u32> {
         if self.count as usize >= MAX_TRANSACTIONS {
             return None;
         }
@@ -119,7 +124,7 @@ impl TransactionTable {
             state: TransactionState::Idle,
             file_size,
             bytes_sent: 0,
-            eof_checksum: 0,
+            eof_checksum: file_checksum,
             retransmit_count: 0,
             max_retransmit,
         };
@@ -156,13 +161,35 @@ impl TransactionTable {
                 result.add_action(CfdpAction::SendEof);
             }
             TransactionState::EofSent => {
-                self.transactions[idx as usize].state = TransactionState::Finished;
-                result.add_action(CfdpAction::Complete);
+                // ACK of EOF: finishing needs the receiver's Finished with a
+                // matching checksum (CFDP-P05, process_finished).
             }
             TransactionState::Finished => {}
             TransactionState::Cancelled => {}
         }
 
+        result
+    }
+
+    pub fn process_finished(&mut self, transaction_id: u32, receiver_checksum: u32) -> CfdpResult {
+        let mut result = CfdpResult::new();
+        let idx = self.find_transaction(transaction_id);
+        if idx as usize >= MAX_TRANSACTIONS || idx >= self.count {
+            return result;
+        }
+
+        let txn = self.transactions[idx as usize];
+        if txn.state != TransactionState::EofSent {
+            return result;
+        }
+
+        if receiver_checksum == txn.eof_checksum {
+            self.transactions[idx as usize].state = TransactionState::Finished;
+            result.add_action(CfdpAction::Complete);
+        } else {
+            self.transactions[idx as usize].state = TransactionState::Cancelled;
+            result.add_action(CfdpAction::Cancel);
+        }
         result
     }
 
@@ -266,7 +293,7 @@ mod tests {
     #[test]
     fn test_create_transaction() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(1024, 3);
+        let id = table.begin_send(1024, 0xC0FF_EE00, 3);
         assert!(id.is_some());
         assert_eq!(id.unwrap(), 0);
         assert_eq!(table.count, 1);
@@ -275,7 +302,7 @@ mod tests {
     #[test]
     fn test_state_progression() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(1024, 3).unwrap();
+        let id = table.begin_send(1024, 0xC0FF_EE00, 3).unwrap();
 
         assert_eq!(table.get_state(id), Some(TransactionState::Idle));
 
@@ -291,15 +318,46 @@ mod tests {
         table.process_ack(id);
         assert_eq!(table.get_state(id), Some(TransactionState::EofSent));
 
-        // EofSent -> Finished
+        // ACK of EOF alone does not finish (CFDP-P05)
         table.process_ack(id);
+        assert_eq!(table.get_state(id), Some(TransactionState::EofSent));
+
+        // EofSent -> Finished on a matching checksum
+        let r = table.process_finished(id, 0xC0FF_EE00);
+        assert_eq!(r.action_count, 1);
+        assert!(matches!(r.actions[0], CfdpAction::Complete));
         assert_eq!(table.get_state(id), Some(TransactionState::Finished));
+    }
+
+    #[test]
+    fn test_checksum_mismatch_cancels() {
+        let mut table = TransactionTable::new();
+        let id = table.begin_send(64, 0xC0FF_EE00, 3).unwrap();
+        table.process_ack(id);
+        table.process_ack(id);
+        table.process_ack(id);
+        assert_eq!(table.get_state(id), Some(TransactionState::EofSent));
+        let r = table.process_finished(id, 0xC0FF_EE01);
+        assert!(matches!(r.actions[0], CfdpAction::Cancel));
+        assert_eq!(table.get_state(id), Some(TransactionState::Cancelled));
+        // A later matching report cannot revive it.
+        table.process_finished(id, 0xC0FF_EE00);
+        assert_eq!(table.get_state(id), Some(TransactionState::Cancelled));
+    }
+
+    #[test]
+    fn test_finished_before_eof_is_ignored() {
+        let mut table = TransactionTable::new();
+        let id = table.begin_send(64, 7, 3).unwrap();
+        table.process_ack(id);
+        assert_eq!(table.process_finished(id, 7).action_count, 0);
+        assert_eq!(table.get_state(id), Some(TransactionState::MetadataSent));
     }
 
     #[test]
     fn test_nak_retransmit() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(1024, 3).unwrap();
+        let id = table.begin_send(1024, 0xC0FF_EE00, 3).unwrap();
 
         // Move to DataSending
         table.process_ack(id);
@@ -315,7 +373,7 @@ mod tests {
     #[test]
     fn test_max_retransmit_cancels() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(1024, 2).unwrap();
+        let id = table.begin_send(1024, 0xC0FF_EE00, 2).unwrap();
 
         // Move to DataSending
         table.process_ack(id);
@@ -334,7 +392,7 @@ mod tests {
     #[test]
     fn test_eof_transition() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(1024, 3).unwrap();
+        let id = table.begin_send(1024, 0xC0FF_EE00, 3).unwrap();
 
         // Advance to EofSent
         table.process_ack(id); // -> MetadataSent
@@ -351,7 +409,7 @@ mod tests {
     #[test]
     fn test_cancel_on_max_retransmit() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(512, 0).unwrap();
+        let id = table.begin_send(512, 0xC0FF_EE00, 0).unwrap();
 
         // Move to DataSending
         table.process_ack(id);
@@ -367,16 +425,16 @@ mod tests {
     fn test_bounded_transactions() {
         let mut table = TransactionTable::new();
         for _i in 0..MAX_TRANSACTIONS {
-            assert!(table.begin_send(100, 1).is_some());
+            assert!(table.begin_send(100, 0xC0FF_EE00, 1).is_some());
         }
         // Table is full
-        assert!(table.begin_send(100, 1).is_none());
+        assert!(table.begin_send(100, 0xC0FF_EE00, 1).is_none());
     }
 
     #[test]
     fn test_tick_idle_sends_metadata() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(256, 3).unwrap();
+        let id = table.begin_send(256, 0xC0FF_EE00, 3).unwrap();
         let result = table.tick(id);
         assert_eq!(result.action_count, 1);
         assert_eq!(table.get_state(id), Some(TransactionState::MetadataSent));
@@ -391,7 +449,7 @@ mod tests {
     #[test]
     fn test_nak_in_wrong_state_ignored() {
         let mut table = TransactionTable::new();
-        let id = table.begin_send(1024, 3).unwrap();
+        let id = table.begin_send(1024, 0xC0FF_EE00, 3).unwrap();
 
         // In Idle state, NAK should be ignored
         let result = table.process_nak(id, 0, 100);
@@ -419,24 +477,30 @@ mod tests {
         let mut checked = 0u32;
         for &file_size in &[0u32, 1, 1024] {
             for &max_rt in &[0u32, 1, 3] {
-                for seq in 0..(3u32.pow(6)) {
+                for seq in 0..(5u32.pow(6)) {
                     let mut t = TransactionTable::new();
-                    let id = t.begin_send(file_size, max_rt).unwrap();
+                    let id = t.begin_send(file_size, 0xC0FF_EE00, max_rt).unwrap();
                     let mut code = seq;
                     for _ in 0..6 {
                         let before = t.get_state(id).unwrap();
-                        match code % 3 {
+                        match code % 5 {
                             0 => {
                                 t.process_ack(id);
                             }
                             1 => {
                                 t.tick(id);
                             }
-                            _ => {
+                            2 => {
                                 t.process_nak(id, 0, 1);
                             }
+                            3 => {
+                                t.process_finished(id, 0xC0FF_EE00);
+                            }
+                            _ => {
+                                t.process_finished(id, 0xC0FF_EE01);
+                            }
                         }
-                        code /= 3;
+                        code /= 5;
                         let after = t.get_state(id).unwrap();
                         let (b, a) = (rank(before), rank(after));
                         let ok = a == b || (b < 4 && a == b + 1) || (a == 9 && (b == 2 || b == 3));
@@ -446,6 +510,6 @@ mod tests {
                 }
             }
         }
-        assert_eq!(checked, 9 * 729 * 6);
+        assert_eq!(checked, 9 * 15_625 * 6);
     }
 }
