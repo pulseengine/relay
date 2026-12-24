@@ -70,23 +70,20 @@ artifacts:
   - id: SWREQ-FALCON-EKF-P04
     type: sw-req
     title: "EKF-P04: WCET bounded by IMU sample interval"
-    status: verified
+    status: implemented  # set back from verified: not measured on the target
     release: falcon-v0.1.0  # derived (TRACE-P01): first falcon-v* tag containing d30a5e3c1, the commit that added this id
     description: >
       The estimator's tick() function shall complete within the IMU
-      sample interval (1 ms at 1 kHz) on the target Cortex-M7
-      (480 MHz). Bounded by construction and the Lean cascade WCET proof.
+      sample interval (1 ms at 1 kHz) on the target Cortex-M4.
     tags: [falcon, ekf, wcet, real-time, lean]
     fields:
       req-type: non-functional
       priority: must
       verification-criteria: >
-        WCET bounded by construction (straight-line tick(), fixed-size
-        state, no dynamic allocation). The in-loop estimator cascade
-        WCET is proven in CompositionalWcet.lean (FV-FALCON-WCET-001:
-        11507 cycles << the 480000-cycle 1 ms budget). A relay-ekf
-        tick()-specific Lean WCET proof and a Cortex-M7 criterion
-        bench are roadmapped.
+        The whole tick, in the released build and with every sensor
+        delivering, is measured on the Cortex-M4 and ends within the sample
+        interval: not shown. Lean checks the sum of the declared stage budgets
+        (FV-FALCON-WCET-001): arithmetic proved, budgets not measured.
     links:
       - type: derives-from
         target: SYSREQ-FALCON-001

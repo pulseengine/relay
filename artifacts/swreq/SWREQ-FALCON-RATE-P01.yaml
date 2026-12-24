@@ -65,7 +65,7 @@ artifacts:
   - id: SWREQ-FALCON-RATE-P04
     type: sw-req
     title: "RATE-P04: WCET bounded by 1 ms control period"
-    status: verified
+    status: implemented  # set back from verified: not measured on the target
     release: falcon-v0.1.0  # derived (TRACE-P01): first falcon-v* tag containing d30a5e3c1, the commit that added this id
     description: >
       The rate controller's run function shall complete within
@@ -75,7 +75,9 @@ artifacts:
       req-type: non-functional
       priority: must
       verification-criteria: >
-        Lean WCET proof + criterion benchmark on hardware.
+        Lean WCET proof + criterion benchmark on hardware. The benchmark on
+        hardware is not shown: FV-FALCON-RATE-001 measured on a development
+        computer.
     links:
       - type: derives-from
         target: SYSREQ-FALCON-002

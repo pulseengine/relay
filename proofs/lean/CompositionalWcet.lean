@@ -194,18 +194,14 @@ cascade IEKF → geometric SE(3) → ADRC → mixer that runs every control tick
 
 The stages run in-line in one `step` (no buffered hand-off between them), so
 the hand-off cost is `fused_handoff_cycles`. The leaf costs below are
-**declared per-stage budgets**, conservative on Cortex-M7 (STM32H743, FPU,
-code in TCM). They are NOT yet hardware-measured — discharging them with
-on-target cycle counts is the v1.11 hardware-backend deliverable. The point
-of this section is that the *schedulability argument is structurally complete
-now*: given budgets, the compositional theorem yields a sound loop-WCET bound
-and the period check passes. Measurement then only has to confirm each leaf
-sits under its declared budget — it never has to re-derive the composition.
+**declared per-stage budgets**: numbers written down here, not measured on a
+chip. Arithmetic proved, budgets not measured. That the list of stages matches
+the code is not shown either.
 -/
 
 /-- Declared per-stage budgets (cycles, Cortex-M7), worst case. The IEKF
     covariance propagate dominates; each measurement update is an EKF gain +
-    state/cov correction. Conservative, pending on-target measurement (v1.11). -/
+    state/cov correction. Not measured on the target. -/
 def iekf_propagate_budget : Nat := 4000
 def iekf_update_budget : Nat := 2000
 def geo_desired_rate_budget : Nat := 800
@@ -239,10 +235,9 @@ theorem falcon_cascade_wcet_value : falcon_cascade_wcet = 11507 := by
     cascade — including the IEKF updates — executes at the estimator rate.) -/
 def loop_period_cycles_1khz : Nat := 480000
 
-/-- **Schedulability**: the Falcon cascade's compositional WCET fits the 1 kHz
-    control period on the M7 with >40× margin. The bound is sound by
-    `pipeline_wcet_monotone_in_stages`; only the leaf budgets await on-target
-    measurement (v1.11). -/
+/-- The declared budgets of the Falcon cascade sum to less than the 1 kHz
+    control period at 480 MHz. Arithmetic proved, budgets not measured: this says
+    nothing about the time the program takes on a chip. -/
 theorem falcon_cascade_schedulable_1khz :
     falcon_cascade_wcet ≤ loop_period_cycles_1khz := by
   unfold falcon_cascade_wcet falcon_cascade_pipeline Pipeline.wcet loop_period_cycles_1khz
@@ -252,8 +247,7 @@ theorem falcon_cascade_schedulable_1khz :
 
 /-- Adding a stage to the flight cascade (e.g. a future wind-estimator update)
     grows the loop WCET by at most its budget plus one fused hand-off — a direct
-    instance of the compositional theorem, so re-tuning the pipeline never
-    re-opens the schedulability argument. -/
+    instance of the compositional theorem. -/
 theorem falcon_cascade_extensible (extra_budget : Nat) :
     ({ falcon_cascade_pipeline with
         stages := falcon_cascade_pipeline.stages ++ [extra_budget] } : Pipeline).wcet
