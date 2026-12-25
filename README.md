@@ -14,11 +14,11 @@ What the proofs cover: **Verus** (SMT/Z3) contracts on the cFS-DNA
 mission-layer crates (19 `verus_test` targets in `BUILD.bazel`),
 **Kani** bounded model checking on their engines, **Rocq** models of
 the sch, sc, lc, hs and cfdp engines plus the sin/cos approximations
-(`proofs/rocq/`), and **Lean** for the Lyapunov algebra and WCET
-composition (`proofs/lean/`). The PX4-DNA control cascade has no Verus
-target, and the IEKF estimator is property-tested. The geofence in
-relay-lc and the health monitors in relay-hs are not part of the flight
-programs today. witness exercised
+(`proofs/rocq/`), and **Lean** for the Lyapunov algebra of a control-law
+model and for adding up assumed cycle counts (`proofs/lean/`). The
+PX4-DNA control cascade has no Verus target, and the IEKF estimator is
+property-tested. The geofence in relay-lc and the health monitors in
+relay-hs are not part of the flight programs today. witness exercised
 299/2006 branches on the composed cascade through a sync sibling
 component (falcon-v1.80.0, [#213](https://github.com/pulseengine/relay/pull/213));
 this is a count of branches taken, not checked by a second method.
@@ -39,7 +39,7 @@ Part of the [pulseengine](https://github.com/pulseengine) WebAssembly Component 
 | layer | what it is | crates |
 |---|---|---|
 | **cFS-DNA** (mission/ops) | A port of NASA cFS apps and core services, with Kani (bounded model checking) proofs on the flight-critical crates. Drop-in replacements for the cFS framework that flew JWST, Artemis, OSIRIS-REx. | `relay-{sch, sc, sca, lc, hk, cs, ds, fm, hs, tbl, ci, to, md, mm, ccsds, cfdp}` |
-| **PX4-DNA** (control/dynamics) | A formally verifiable multicopter control cascade as `no_std` crates + WIT components: an **Invariant-EKF** estimator (SE₂(3)), **geometric SE(3)** attitude control (Lean-proven Lyapunov), an **ADRC** inner loop, control allocation, trajectory generation, a flight-mode FSM, and a backend-agnostic flight core. | `relay-{iekf, geo, adrc, mix-quad, traj, fsm, math, mavlink}`, `falcon-core` |
+| **PX4-DNA** (control/dynamics) | A formally verifiable multicopter control cascade as `no_std` crates + WIT components: an **Invariant-EKF** estimator (SE₂(3)), **geometric SE(3)** attitude control (Lean proofs cover the algebra of one control-law variant, not the one the flight core calls), an **ADRC** inner loop, control allocation, trajectory generation, a flight-mode FSM, and a backend-agnostic flight core. | `relay-{iekf, geo, adrc, mix-quad, traj, fsm, math, mavlink}`, `falcon-core` |
 
 Composition is through stream wiring via `meld` (build-time static
 fusion), not runtime topic-name lookup. No router thread, no

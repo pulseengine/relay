@@ -157,7 +157,7 @@ cargo run -p falcon-sitl-hover --release -- --scenario hover  # one of them
 
 | arc | what shipped |
 |---|---|
-| v0.21 → v1.0 | IEKF estimator · geometric SE(3) (Lean Lyapunov) · ADRC inner loop · control allocation · trajectory gen · simplex shield · adaptive-Q estimator consistency · spoof FDI — autonomous SITL mission, capstone v1.0 |
+| v0.21 → v1.0 | IEKF estimator · geometric SE(3) (Lean: algebra of a model) · ADRC inner loop · control allocation · trajectory gen · simplex shield · adaptive-Q estimator consistency · spoof FDI — autonomous SITL mission, capstone v1.0 |
 | v1.1 → v1.15 (HAL arc) | the `FlightBackend` seam + backend family (Sim / Hardware / HITL-link) · supervisor + geofence-RTL + battery failsafe · relay-fsm (Kani) · bare-metal Cortex-M · meld fusion · `relay-math` libm seam · reference ICM-42688 driver · readiness dossier |
 | v1.16 → v1.25 (realism) | wind · drag · IMU bias-instability · GNSS noise/outage · barometer · battery drain · atmosphere · motor dynamics · ground effect · turbulence — five real falsification→fixes |
 | v1.26 | **falcon-core as a WASM Component Model component**, runs in wasmtime (the component is a release asset) |
