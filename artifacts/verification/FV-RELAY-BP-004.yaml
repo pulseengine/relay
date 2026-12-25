@@ -23,7 +23,12 @@ artifacts:
       fragment bit free), creation time 0 or non-zero, 0..=2 Bundle Age blocks
       and a BIB on block 0 present or absent, encode's gate passes EXACTLY when
       both rules hold and the bundle is not a fragment, and otherwise encode
-      returns Invalid; cover! shows both outcomes are reached. It is checked
+      returns Invalid; cover! shows both outcomes are reached wherever both are
+      possible (with two Bundle Age blocks only the refusal is). K07 is split
+      into eight harnesses, _0 to _7, one for each combination of its three
+      block-type choices (BIB on block 0, first and second Bundle Age block);
+      every other input stays symbolic over the same range in each. BP-K13
+      proves that no combination is missing from the eight. It is checked
       through encode itself with an empty output buffer (BufferTooSmall is only
       reachable after the gate passes, since nothing is written before it); a
       version emitting into a 64 B buffer did not finish in 1200 s locally. That
@@ -43,7 +48,10 @@ artifacts:
         - run: "cargo test -p relay-bp decode::tests::strict_rejects_missing_primary_crc"
         - run: "cargo test -p relay-bp decode::tests::strict_rejects_creation_time_zero_without_age"
         # Kani BP-K07, gated by the kani.yml matrix (relay-bp entry).
+        # The name is a prefix: it runs all eight cases, _0 to _7.
         - run: "cargo kani -p relay-bp --harness verify_encoder_never_violates_strict"
+        # BP-K13: the eight cases leave no combination out.
+        - run: "cargo kani -p relay-bp --harness verify_encoder_strict_cases_complete"
     links:
       - type: verifies
         target: SWREQ-RELAY-BP-P04
