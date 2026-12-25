@@ -216,8 +216,8 @@ mod tests {
         let mut only_rate = BTreeMap::new();
         only_rate.insert("falcon-rate".to_string(), imports);
         let v = check(&allow, &only_rate);
-        // Only the other six listed components are reported missing.
-        assert_eq!(v.len(), 6, "{v:?}");
+        // Only the other listed components are reported missing, each once.
+        assert_eq!(v.len(), allow.len() - 1, "{v:?}");
         assert!(v
             .iter()
             .all(|m| m.ends_with("listed but no built component found")));
