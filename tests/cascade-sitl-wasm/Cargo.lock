@@ -92,6 +92,7 @@ dependencies = [
  "falcon-plant",
  "libm",
  "relay-ekf",
+ "relay-log",
  "wasmtime",
 ]
 
