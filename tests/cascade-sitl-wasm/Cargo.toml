@@ -32,3 +32,6 @@ falcon-core = { path = "../../crates/falcon-core" }
 
 # The reference-vector codec and checker (REFVEC-P01).
 falcon-hitl = { path = "../../crates/falcon-hitl" }
+
+# The old flight log that anchors them (RV-08).
+relay-log = { path = "../../crates/relay-log" }

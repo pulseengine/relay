@@ -1,5 +1,8 @@
 use super::*;
 use crate::refvec_wasm::{WasmControl, WasmEstimator};
+use falcon_core::blackbox_backend::ReplayBackend;
+use falcon_core::FlightCore;
+use relay_log::blackbox::{scan, TickRecord, REC_TICK};
 
 fn ticks(file: &[u8]) -> Vec<Tick> {
     let mut r = Reader::open(file).unwrap();
@@ -222,4 +225,110 @@ fn wasm_halves_replay_every_vector() {
     }
     println!("ticks_compared={total} diffs=0");
     assert!(total >= 6000);
+}
+
+/// The v1.118 flight log, 500 ticks of hover. falcon-core's
+/// `golden_log_replay_regression` shows that the one-piece core reproduces it.
+fn old_log() -> Vec<TickRecord> {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../crates/falcon-core/tests-data/golden-v1118.bblog"
+    );
+    let bytes = std::fs::read(path).expect("the old log is committed and must be readable");
+    let mut out = Vec::new();
+    let (_, used) = scan(&bytes, |r| {
+        if r.rec_type == REC_TICK {
+            out.push(TickRecord::decode(r.payload).expect("the old log decodes"));
+        }
+    });
+    assert_eq!(
+        (used, out.len()),
+        (bytes.len(), 500),
+        "the old log is whole"
+    );
+    out
+}
+
+/// Feed `core_log` to the one-piece core and `split_log` to the two halves;
+/// the first tick at which the nav-state or a motor command differs.
+fn first_split_difference(
+    core_log: &[TickRecord],
+    split_log: &[TickRecord],
+    est: &mut dyn EstimatorHalf,
+    ctl: &mut dyn ControlHalf,
+) -> Option<usize> {
+    let dt = 0.004f32;
+    // As the recorder of the old log set it up.
+    let mut core = FlightCore::new(0.5, 1.0 / dt);
+    core.set_altitude(-2.0);
+    ctl.set_position([0.0, 0.0, -2.0]).unwrap();
+    let mut core_in = ReplayBackend::new(core_log, dt);
+    let mut split_in = ReplayBackend::new(split_log, dt);
+    let mut flying = false;
+    for i in 0..core_log.len() {
+        core.step(&mut core_in);
+        let f = to_wire(&SeamFrame::read(&mut split_in));
+        let nav = est.tick(&f, Some(flying)).unwrap();
+        let out = ctl.tick(&nav, &f).unwrap();
+        flying = out.flying;
+        if nav.map(f32::to_bits) != nav_array(&core.state()).map(f32::to_bits)
+            || out.motors.map(f32::to_bits) != core_in.motors.map(f32::to_bits)
+        {
+            return Some(i);
+        }
+        core_in.advance();
+        split_in.advance();
+    }
+    None
+}
+
+/// The old log's inputs as the seam carries them: without the barometer.
+fn old_log_at_the_seam() -> Vec<TickRecord> {
+    let mut log = old_log();
+    assert!(log.iter().all(|t| t.baro.is_some() && t.pos.is_some()));
+    log.iter_mut().for_each(|t| t.baro = None);
+    log
+}
+
+/// RV-08: on the inputs of the old log the two halves compute what the
+/// one-piece core computes, bit for bit. The seam carries no barometer, so both
+/// sides fly without it, and the logged OUTPUTS are not reproduced here.
+#[test]
+fn the_halves_match_the_core_on_the_old_log() {
+    let log = old_log_at_the_seam();
+    let diff = |core: &[TickRecord], split: &[TickRecord]| {
+        let (mut e, mut c) = (NativeEstimator::default(), NativeControl::default());
+        first_split_difference(core, split, &mut e, &mut c)
+    };
+    assert_eq!(diff(&log, &log), None);
+    // Controls: the barometer on one side only, and 0.001 rad/s more on one
+    // gyro axis at the first, a middle and the last tick. (The last bit of a
+    // gyro value is too small a change: it can round away.)
+    assert_eq!(diff(&old_log(), &log), Some(0));
+    for at in [0, 250, 499] {
+        let mut bad = log.clone();
+        bad[at].gyro[0] += 0.001;
+        assert_eq!(diff(&log, &bad), Some(at), "gyro changed at tick {at}");
+    }
+}
+
+/// RV-08 for the deployed halves; scripts/split-differential.sh runs it.
+#[test]
+#[ignore = "needs CASCADE_ESTIMATOR_WASM and CASCADE_CONTROL_WASM"]
+fn wasm_halves_match_the_core_on_the_old_log() {
+    let env = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k} is not set"));
+    let (est, ctl) = (env("CASCADE_ESTIMATOR_WASM"), env("CASCADE_CONTROL_WASM"));
+    let mut cfg = wasmtime::Config::new();
+    cfg.wasm_component_model(true);
+    let engine = wasmtime::Engine::new(&cfg).unwrap();
+    let diff = |core: &[TickRecord], split: &[TickRecord]| {
+        let mut e = WasmEstimator::load(&engine, &est).unwrap();
+        let mut c = WasmControl::load(&engine, &ctl).unwrap();
+        first_split_difference(core, split, &mut e, &mut c)
+    };
+    let log = old_log_at_the_seam();
+    assert_eq!(diff(&log, &log), None);
+    let mut bad = log.clone();
+    bad[499].gyro[0] += 0.001;
+    assert_eq!(diff(&log, &bad), Some(499));
 }

@@ -1,21 +1,31 @@
 artifacts:
   - id: FV-FALCON-REFVEC-002
     type: sw-verification
-    title: "Reference vectors recorded and replayed, native and as components — cascade-sitl-wasm refvec_gen (RV-07, RV-09..RV-11)"
+    title: "Reference vectors recorded and replayed, native and as components — cascade-sitl-wasm refvec_gen (RV-07..RV-11; the old log without its barometer)"
     status: implemented
     release: falcon-v1.145.0
     description: >
-      Second part of the evidence for SWREQ-FALCON-REFVEC-P01. The supervisor
-      host of the flight program flies three scenarios (mission, rotor-out,
-      termination in the air) over a recording PartitionSeam: 13841, 5197 and 4286 ticks. Each
-      partition is then replayed alone from the file. RV-11: native replay, 0
+      Second part of the evidence for SWREQ-FALCON-REFVEC-P01. The comparison
+      with the old flight log (RV-08) is made without its barometer readings.
+      The supervisor host of the flight program flies three scenarios (mission,
+      rotor-out, termination in the air) over a recording PartitionSeam: 13841,
+      5197 and 4286 ticks. Each partition is then replayed alone from the file. RV-11: native replay, 0
       differences, and dropping any one kind of control side call diverges.
       RV-07: the cascade-estimator and cascade-control components reproduce all
       23324 nav-states and every control output, 0 bit differences; a planted
       ULP in either stream is reported through the same components. RV-09: 207
       of 207 single-slot changes reported, each at the right tick and slot.
       RV-10: every nav slot changes in every scenario and the motors differ.
-      Not covered: the golden-log anchor (RV-08) and the release asset (RV-12).
+      RV-08, the comparison with the old flight log, is made WITHOUT the
+      barometer, which changes its design: the log of v1.118 (500 ticks of
+      hover) carries barometer readings, the seam does not, so the two halves
+      cannot reproduce the logged outputs. Shown instead: on the log's other
+      inputs the two halves, native and as components, compute the same
+      nav-state and motor commands as the one-piece core, 0 bit differences;
+      and falcon-core's golden_log_replay_regression reproduces the log itself
+      with the one-piece core. A barometer on one side only, or 0.001 rad/s more
+      on one gyro axis, is reported at its tick.
+      Not covered: the release asset (RV-12).
       The release bundle holds these two components from falcon-v1.145.0 on;
       the replay runs on the CI build of them, not on a released file.
     tags: [verification, falcon, reference-vectors, seam, partition, issue-376]
@@ -23,6 +33,7 @@ artifacts:
       method: automated-test
       steps:
         - run: "cd tests/cascade-sitl-wasm && cargo test --locked --release refvec_gen"
+        - run: "cargo test --locked -p falcon-core golden_log"
         # Builds the components and runs the same tests with the component
         # replay included; CI runs it in ci.yml's cascade-split job.
         - run: "scripts/split-differential.sh"
