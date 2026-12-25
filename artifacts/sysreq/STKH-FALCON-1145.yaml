@@ -1,0 +1,19 @@
+artifacts:
+  - id: STKH-FALCON-1145
+    type: stakeholder-req
+    title: "The flight program comes in two parts, one for each of the drone's two processors, and with recorded flights anybody can check that the parts calculate the same as the whole program."
+    status: draft
+    release: falcon-v1.145.0
+    description: >
+      It must not fly yet.
+
+      This is the goal of the release, not a finished result. It is reached when
+      the release holds the parts as separate files, together with recorded
+      flights and a way to replay them against the parts.
+    tags: [stakeholder, release-goal]
+    fields:
+      priority: must
+      source: "Release plan for falcon-v1.145.0"
+    links:
+      - type: traces-to
+        target: SWREQ-FALCON-REFVEC-P01
