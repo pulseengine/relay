@@ -190,7 +190,7 @@ artifacts:
       failsafe word, position, qw and failed rotor of `cascade` are
       BYTE-IDENTICAL to that build's and to origin/main's, and so are the
       composed split's.
-    tags: [verification, falcon, partition, split, supervisor, "575"]
+    tags: [verification, falcon, partition, split, supervisor, "575", "step:jess:REQ-STEP-001"]
     fields:
       method: automated-test
       steps:
