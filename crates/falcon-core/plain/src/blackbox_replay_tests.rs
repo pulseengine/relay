@@ -94,45 +94,92 @@ fn blackbox_replay_reproduces_estimator_bit_exactly() {
     }
 }
 
-/// GOLDEN-LOG regression gate: replay the checked-in fixture recorded on
-/// a past build; the estimator must still reproduce ITS logged states
-/// bit-exactly. An estimator behavior change fails here until the golden
-/// is DELIBERATELY regenerated (run the ignored `regen_golden_log` and
-/// commit the diff — a reviewed act, per LOG-P03).
-#[test]
-fn golden_log_replay_regression() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests-data/golden-v1118.bblog");
-    let bytes = match std::fs::read(path) {
-        Ok(b) => b,
-        Err(_) => {
-            // First-build bootstrap: golden not yet generated.
-            std::eprintln!(
-                "golden log missing — run `cargo test regen_golden_log -- --ignored` and commit it"
-            );
-            return;
+/// Every output a tick record carries, as bits: q, v, p, cov, motors.
+fn recorded_bits(t: &TickRecord) -> [u32; 17] {
+    let mut out = [0; 17];
+    let all = t.est_q.iter().chain(&t.est_v).chain(&t.est_p);
+    for (o, v) in out.iter_mut().zip(all.chain(&t.cov).chain(&t.motors)) {
+        *o = v.to_bits();
+    }
+    out
+}
+
+/// Replay `ticks` into a fresh core; the first (tick, slot) that differs.
+fn first_difference(ticks: &[TickRecord]) -> Option<(usize, usize)> {
+    let dt = 0.004f32;
+    // `1.0 / dt`, not 250.0: the two differ in f32, and the recorder used this.
+    let mut core = FlightCore::new(0.5, 1.0 / dt);
+    core.set_altitude(-2.0);
+    let mut rb = ReplayBackend::new(ticks, dt);
+    for (i, t) in ticks.iter().enumerate() {
+        core.step(&mut rb);
+        let est = core.state();
+        let now = TickRecord {
+            est_q: est.q,
+            est_v: est.v,
+            est_p: est.p,
+            cov: core.cov_summary(),
+            motors: rb.motors,
+            ..*t
+        };
+        let (now, logged) = (recorded_bits(&now), recorded_bits(t));
+        if let Some(slot) = (0..17).find(|&s| now[s] != logged[s]) {
+            return Some((i, slot));
         }
-    };
+        rb.advance();
+    }
+    None
+}
+
+/// The committed fixture. A missing or damaged file fails: a gate without its
+/// reference has checked nothing.
+fn golden_ticks() -> Vec<TickRecord> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests-data/golden-v1118.bblog");
+    let bytes = std::fs::read(path).expect("the golden log is committed and must be readable");
     let mut ticks = Vec::new();
-    let (cnt, used) = scan(&bytes, |r| {
+    let (_, used) = scan(&bytes, |r| {
         if r.rec_type == REC_TICK {
             ticks.push(TickRecord::decode(r.payload).expect("golden decodes"));
         }
     });
     assert_eq!(used, bytes.len(), "golden log has a torn tail");
-    assert!(cnt >= 500, "golden log too short: {cnt}");
-    let dt = 0.004f32;
-    let mut core = FlightCore::new(0.5, 1.0 / dt);
-    core.set_altitude(-2.0);
-    let mut rb = ReplayBackend::new(&ticks, dt);
-    for (i, t) in ticks.iter().enumerate() {
-        core.step(&mut rb);
-        let est = core.state();
-        assert_eq!(
-            est.p.map(f32::to_bits),
-            t.est_p.map(f32::to_bits),
-            "estimator behavior changed vs the golden log at tick {i} — if intended, regenerate deliberately"
-        );
-        rb.advance();
+    assert_eq!(ticks.len(), 500, "golden log length");
+    ticks
+}
+
+/// GOLDEN-LOG regression gate: replay the checked-in fixture recorded on
+/// a past build; the core must still reproduce ITS logged estimator state,
+/// covariance summary and motor commands bit-exactly. A behavior change fails
+/// here until the golden is DELIBERATELY regenerated (run the ignored
+/// `regen_golden_log` and commit the diff — a reviewed act, per LOG-P03).
+#[test]
+fn golden_log_replay_regression() {
+    assert_eq!(
+        first_difference(&golden_ticks()),
+        None,
+        "(tick, slot of q v p cov motors) changed vs the golden log — if intended, regenerate deliberately"
+    );
+}
+
+/// The gate can fail in every slot: one ULP at the first, middle and last tick
+/// is reported at exactly that tick and slot.
+#[test]
+fn golden_log_gate_sees_one_ulp_in_every_slot() {
+    let golden = golden_ticks();
+    for at in [0, 250, 499] {
+        for slot in 0..17 {
+            let mut bad = golden.clone();
+            let t = &mut bad[at];
+            let v = match slot {
+                0..4 => &mut t.est_q[slot],
+                4..7 => &mut t.est_v[slot - 4],
+                7..10 => &mut t.est_p[slot - 7],
+                10..13 => &mut t.cov[slot - 10],
+                _ => &mut t.motors[slot - 13],
+            };
+            *v = f32::from_bits(v.to_bits() ^ 1);
+            assert_eq!(first_difference(&bad), Some((at, slot)));
+        }
     }
 }
 
