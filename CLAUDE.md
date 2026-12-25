@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-## Relay — Formally Verified Flight Software Components
+## Relay: Flight Software Components
 
 Relay is a stream-based component framework for safety-critical real-time systems.
 Components are stream transformers: typed input streams in, typed output streams out.
@@ -15,10 +15,10 @@ Part of the [PulseEngine](https://github.com/pulseengine) toolchain.
 ### Design Principles
 
 1. **Streams, not callbacks** — Components declare typed `stream<T>` inputs/outputs. Composition is stream wiring.
-2. **Formally verified at every layer** — Verus (SMT/Z3), Rocq (theorem proving), Lean (scheduling theory). Write to the intersection.
+2. **Each component uses the tracks that fit it** — Kani in the flight crates, Rocq and Gappa for sine and cosine, Verus and Rocq in the mission-layer crates, Lean for models of control and timing. Say what is not proven.
 3. **Domain-agnostic core** — The framework works for spacecraft, drones, automotive, industrial. Domain types are separate WIT packages.
 4. **P3-native** — Designed for WASM Component Model Preview 3 async. Callback lifting mode for embedded.
-5. **Gale-backed** — On embedded targets, every stream is a Gale ring_buf (gale RB1-RB8 Verus-verified on the index model, not the payload) and every wait is a Gale poll. gale's scheduler is not yet verified.
+5. **Gale-backed** — On embedded targets gale provides the operating system services. Its scheduler is not verified yet.
 
 ### Architecture
 
@@ -66,4 +66,4 @@ rivet coverage
 - Use `rivet validate` to verify changes to artifact YAML files
 - Use `rivet list --format json` for machine-readable artifact queries
 - Follow the [PulseEngine Formal Verification Guide](https://pulseengine.eu/guides/VERIFICATION-GUIDE.md)
-- All component logic that can be verified MUST be verified across all three tracks
+- Goal: all three proof tracks for the logic that flies. No flight component has all three yet.

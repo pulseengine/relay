@@ -9,8 +9,10 @@ technical direction.
 PulseEngine's question is *"AI writes the code. Who proves it's safe?"*
 This roadmap answers it for flight: reach **frontier flight capability**
 (PX4-class autonomy, then Swift-class agility) and show what is proven and
-what is only tested. Today: Kani proofs of single properties, and tests. The
-goal: Kani, Verus, Lean, Rocq, witness MC/DC and sigil attestation, end to end.
+what is only tested. Today: Kani proofs of single properties, Rocq bounds on the
+error of the sine and cosine polynomials, and tests. The goal: Kani, Verus, Lean,
+Rocq, witness MC/DC and sigil attestation, end to end. No flight component has a
+Verus, a Rocq and a Lean proof yet.
 
 Two destinations, fused in the chosen order **certified floor → agile
 ceiling**:
