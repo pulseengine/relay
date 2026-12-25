@@ -88,6 +88,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "falcon-core",
+ "falcon-hitl",
  "falcon-plant",
  "libm",
  "relay-ekf",
@@ -503,6 +504,7 @@ name = "falcon-hitl"
 version = "0.1.0"
 dependencies = [
  "falcon-core",
+ "relay-primitives",
 ]
 
 [[package]]
@@ -1141,6 +1143,10 @@ version = "0.1.0"
 
 [[package]]
 name = "relay-preflight"
+version = "0.1.0"
+
+[[package]]
+name = "relay-primitives"
 version = "0.1.0"
 
 [[package]]

@@ -33,6 +33,11 @@ mod arena_soak;
 #[cfg(test)]
 mod seam_tests;
 mod twin;
+// Reference vectors at the partition seam (REFVEC-P01, relay#376).
+#[cfg(test)]
+mod refvec_gen;
+#[cfg(test)]
+mod refvec_wasm;
 // The SAME plant and pacing logic the native bench flies, from the one crate
 // both depend on (crates/falcon-plant, relay#705). They used to be #[path]
 // includes of examples/falcon-sitl-gz/src/*.rs, for the same reason: a copy

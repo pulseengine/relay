@@ -1,0 +1,31 @@
+artifacts:
+  - id: FV-FALCON-REFVEC-002
+    type: sw-verification
+    title: "Reference vectors recorded and replayed, native and as components — cascade-sitl-wasm refvec_gen (RV-07, RV-09..RV-11)"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      Second part of the evidence for SWREQ-FALCON-REFVEC-P01. The supervisor
+      host of the flight program flies three scenarios (mission, rotor-out,
+      termination in the air) over a recording PartitionSeam: 13841, 5197 and 4286 ticks. Each
+      partition is then replayed alone from the file. RV-11: native replay, 0
+      differences, and dropping any one kind of control side call diverges.
+      RV-07: the cascade-estimator and cascade-control components reproduce all
+      23324 nav-states and every control output, 0 bit differences; a planted
+      ULP in either stream is reported through the same components. RV-09: 207
+      of 207 single-slot changes reported, each at the right tick and slot.
+      RV-10: every nav slot changes in every scenario and the motors differ.
+      Not covered: the golden-log anchor (RV-08) and the release asset (RV-12).
+      The release bundle does not contain these two components yet, so the
+      replay runs on the CI build of them, not on a released file.
+    tags: [verification, falcon, reference-vectors, seam, partition, issue-376]
+    fields:
+      method: automated-test
+      steps:
+        - run: "cd tests/cascade-sitl-wasm && cargo test --locked --release refvec_gen"
+        # Builds the components and runs the same tests with the component
+        # replay included; CI runs it in ci.yml's cascade-split job.
+        - run: "scripts/split-differential.sh"
+    links:
+      - type: verifies
+        target: SWREQ-FALCON-REFVEC-P01
