@@ -1,0 +1,27 @@
+artifacts:
+  - id: FV-FALCON-REFVEC-001
+    type: sw-verification
+    title: "Reference-vector file codec and replay checker — falcon-hitl refvec tests + Kani (RV-01..RV-06, RV-13)"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      First part of the evidence for SWREQ-FALCON-REFVEC-P01: the file layout,
+      its reader and the bit-exact checker in crates/falcon-hitl/src/refvec.rs.
+      Covers obligations RV-01 to RV-06 and RV-13 of relay#376. Not covered
+      here: generating vectors from the shipped component and comparing them
+      with native (RV-07 to RV-11), and the release asset (RV-12). The
+      requirement stays open until those exist. The CRC value is symbolic in
+      the Kani harnesses; the file tests check it on real bytes. 10 tests; 7
+      harnesses with 21 covers, all SATISFIED (tools/kani-cover-check). Negative
+      controls: 13 source mutants (float equality instead of bits, each refusal
+      disabled in turn, swapped fields in both encoder and decoder), each one
+      makes a named test fail.
+    tags: [verification, falcon, reference-vectors, falcon-hitl, kani, issue-376]
+    fields:
+      method: formal-verification
+      steps:
+        - run: "cargo test -p falcon-hitl refvec"
+        - run: "cargo kani -p falcon-hitl --harness parse_is_total_for_any_length --harness a_parsed_tick_holds_only_finite_outputs --harness another_layout_is_refused_first --harness nav_match_means_identical_finite_bits --harness control_match_means_identical_finite_bits --harness a_tick_is_accepted_only_in_sequence --harness complete_only_with_every_tick_and_the_digest"
+    links:
+      - type: verifies
+        target: SWREQ-FALCON-REFVEC-P01

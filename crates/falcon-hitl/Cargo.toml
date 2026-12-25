@@ -13,6 +13,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 falcon-core = { path = "../falcon-core" }
+relay-primitives = { path = "../relay-primitives" }
 
 [dev-dependencies]
 relay-math = { path = "../relay-math" }
