@@ -140,11 +140,18 @@ pub struct ReplayBackend<'a> {
     ticks: &'a [TickRecord],
     at: usize,
     dt: f32,
+    /// The last motor command, for comparison with the logged one.
+    pub motors: [f32; 4],
 }
 
 impl<'a> ReplayBackend<'a> {
     pub fn new(ticks: &'a [TickRecord], dt: f32) -> Self {
-        ReplayBackend { ticks, at: 0, dt }
+        ReplayBackend {
+            ticks,
+            at: 0,
+            dt,
+            motors: [0.0; 4],
+        }
     }
     /// The record currently being replayed (its `est_*` = the oracle).
     pub fn current(&self) -> Option<&TickRecord> {
@@ -182,9 +189,12 @@ impl FlightBackend for ReplayBackend<'_> {
     fn read_motor_rpm(&mut self) -> Option<[i32; 4]> {
         self.ticks.get(self.at).and_then(|t| t.rpm)
     }
-    fn write_motors(&mut self, _motors: &[f32]) {
+    fn write_motors(&mut self, motors: &[f32]) {
         // Replay has no plant; the tick advances via `advance()` so the
         // harness can compare the oracle FIRST.
+        for (i, m) in self.motors.iter_mut().enumerate() {
+            *m = motors.get(i).copied().unwrap_or(0.0);
+        }
     }
     fn dt(&self) -> f32 {
         self.dt

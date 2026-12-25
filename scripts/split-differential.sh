@@ -18,13 +18,15 @@
 # multi-module artifact meld fuses (`--memory shared`), and what flies here is
 # that build, not a std stand-in.
 #
-# THREE CHECKS, all of which must pass:
+# FOUR CHECKS, all of which must pass:
 #   1. the twin (cascade vs cascade-split, bit-exact) at 400 Hz and 1000 Hz;
 #   2. the #609/#586 seam lifecycle tests against BOTH components
 #      (tests/cascade-sitl-wasm/src/seam_tests.rs, `wasm_*` and `split_*`,
 #      including the split's core-level arena soaks);
 #   3. each component against the native mirror (DIFFERENTIAL=1), hold and
 #      rotor-out, which must be bit-identical.
+#   4. the estimator and control components, each alone, against the reference
+#      vectors the native partitions record (refvec_gen.rs, REFVEC-P01).
 #
 # Needs cargo-component and wac. CI runs it in ci.yml's `cascade-split` job,
 # which installs both (#638 finding 6).
@@ -89,6 +91,11 @@ echo "== seam lifecycle tests (#609, #586) against cascade AND cascade-split"
 ( cd "$HERE/tests/cascade-sitl-wasm" && \
   CASCADE_WASM="$OUT/cascade.wasm" CASCADE_SPLIT_WASM="$OUT/cascade-split-composed.wasm" \
   cargo test --locked --release -- --include-ignored seam_tests )
+
+echo "== reference vectors: both partition components replay every recorded tick (REFVEC-P01)"
+( cd "$HERE/tests/cascade-sitl-wasm" && \
+  CASCADE_ESTIMATOR_WASM="$OUT/cascade-estimator.wasm" CASCADE_CONTROL_WASM="$OUT/cascade-control.wasm" \
+  cargo test --locked --release -- --include-ignored --nocapture refvec_gen )
 
 for W in cascade.wasm cascade-split-composed.wasm; do
   echo "== $W vs the native mirror (DIFFERENTIAL=1): hold, then rotor-out"

@@ -10,6 +10,9 @@
 #   falcon-position-vMM.wasm      — pulseengine:falcon-cascade position-component
 #   falcon-mixer-vMM.wasm         — pulseengine:falcon-cascade mixer-component
 #   falcon-cascade-vMM.wasm       — pulseengine:falcon-cascade orchestrator
+#   falcon-cascade-{split,estimator,control}-vMM.wasm
+#                                 — the same vehicle in three parts, one file
+#                                   each (SWREQ-FALCON-SPLIT-P02)
 #   manifest.json                 — name + file + sha256 + bytes + toolchain
 #   SHA256SUMS                    — canonical checksums for all .wasm artifacts
 #
@@ -52,7 +55,9 @@ mkdir -p "$BUNDLE_DIR"
 # every downstream check (measured by the integrator, pulseengine/jess#293).
 # The crate (wasm/cm/ekf) and the Bazel legacy pipeline that still fuse it are
 # #411's scope; this removes it only from what we PUBLISH.
-BUNDLE_DIRS="flight iekf attitude rate position falcon-mixer cascade"
+# The three cascade-* parts are separate files, not composed and not fused:
+# the estimator runs on the M4, the other two on the M7.
+BUNDLE_DIRS="flight iekf attitude rate position falcon-mixer cascade cascade-estimator cascade-control cascade-split"
 
 RUSTC_VER=$(rustc --version 2>/dev/null | cut -d' ' -f2)
 CC_VER=$(cargo component --version 2>/dev/null | awk '{print $NF}')
@@ -77,7 +82,7 @@ TOOLCHAIN_STR="rustc=$RUSTC_VER cargo-component=$CC_VER"
 #
 # Add a component here as it is converted to no_std (jess's per-stage lowering
 # report is the priority order). A std component still needs wasip2.
-NOSTD_COMPONENTS=" flight iekf attitude rate position falcon-mixer cascade "
+NOSTD_COMPONENTS=" flight iekf attitude rate position falcon-mixer cascade cascade-estimator cascade-control cascade-split "
 
 # STACK SIZE (v1.134, OCI-P06). Components shipped an UNTUNED 1 MB shadow stack
 # — the wasm-ld default, never set. `__stack_pointer` init IS the stack size:
@@ -112,6 +117,7 @@ component_stack() {
   case "$1" in
     rate|attitude|position|falcon-mixer) echo 512   ;;
     iekf|ekf|cascade)                    echo 8192  ;;
+    cascade-estimator|cascade-control|cascade-split) echo 8192 ;;
     flight)                              echo 16384 ;;
     *)                                   echo 16384 ;;
   esac
@@ -247,17 +253,14 @@ smoke_test_flight() {
 }
 
 # ---------------------------------------------------------------------------
-# Build all 8 components in order
+# Build every component of BUNDLE_DIRS in order
 # ---------------------------------------------------------------------------
-echo "== building all 8 falcon CM components (wasm32-wasip2) =="
+echo "== building the falcon CM components: $BUNDLE_DIRS =="
 
-FLIGHT_WASM=$(build_component "flight")
-build_component "iekf"         > /dev/null
-build_component "attitude"     > /dev/null
-build_component "rate"         > /dev/null
-build_component "position"     > /dev/null
-build_component "falcon-mixer" > /dev/null
-build_component "cascade"      > /dev/null
+for dir in $BUNDLE_DIRS; do
+  build_component "$dir" > /dev/null
+done
+FLIGHT_WASM="$BUNDLE_DIR/falcon-flight-v$MM.wasm"
 
 # P3 STREAM artifacts (bazel-built, not cargo-component): the composed
 # flight-control stream pipeline + its Meld-lowered runnable CORE module. Added
@@ -350,6 +353,7 @@ MANIFEST="$BUNDLE_DIR/manifest.json"
   role_of() {
     case "$1" in
       cascade)                    echo "flight-core" ;;
+      cascade-estimator|cascade-control|cascade-split) echo "flight-core-part" ;;
       iekf|falcon-mixer)          echo "flight-core-stage" ;;
       attitude|rate|position)     echo "legacy-stage" ;;
       flight)                     echo "demo" ;;

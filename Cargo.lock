@@ -376,6 +376,7 @@ version = "0.1.0"
 dependencies = [
  "falcon-core",
  "relay-math",
+ "relay-primitives",
 ]
 
 [[package]]

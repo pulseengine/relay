@@ -1,0 +1,20 @@
+artifacts:
+  - id: FV-FALCON-SPLIT-002
+    type: sw-verification
+    title: "SPLIT-P02 — the bundle script builds, lists and describes the three parts"
+    status: implemented
+    description: >
+      The steps check the script's component list, stack size and role, which
+      needs no wasm toolchain. The build itself runs in chain.yml. A local
+      build on 2026-12-19 produced ten components; the three parts composed
+      with `wac plug` into a valid component.
+    tags: [verification, falcon, partition, split, release]
+    fields:
+      method: automated-test
+      steps:
+        - run: "for c in cascade-estimator cascade-control cascade-split; do grep '^BUNDLE_DIRS=' scripts/build-components.sh | grep -qE \"[ \\\"]$c[ \\\"]\" || exit 1; grep '^NOSTD_COMPONENTS=' scripts/build-components.sh | grep -q \" $c \" || exit 1; done"
+        - run: "grep -qE 'cascade-estimator\\|cascade-control\\|cascade-split\\) echo 8192' scripts/build-components.sh"
+        - run: "grep -qE 'cascade-estimator\\|cascade-control\\|cascade-split\\) echo \"flight-core-part\"' scripts/build-components.sh"
+    links:
+      - type: verifies
+        target: SWREQ-FALCON-SPLIT-P02

@@ -11,3 +11,8 @@ falcon-attitude   pulseengine:falcon-cascade/types@0.13.0
 falcon-rate       pulseengine:falcon-cascade/types@0.13.0
 falcon-position   pulseengine:falcon-cascade/types@0.13.0
 falcon-mixer      pulseengine:falcon-cascade/types@0.13.0
+falcon-cascade-estimator pulseengine:falcon-cascade/types@0.13.0
+falcon-cascade-control   pulseengine:falcon-cascade/types@0.13.0
+falcon-cascade-split     pulseengine:falcon-cascade/types@0.13.0
+falcon-cascade-split     pulseengine:falcon-cascade/estimator@0.13.0
+falcon-cascade-split     pulseengine:falcon-cascade/flight-control@0.13.0

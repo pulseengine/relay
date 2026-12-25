@@ -42,6 +42,10 @@
 /// driven. New hosts use `wire`.
 pub mod wire;
 
+/// Per-tick reference vectors at the estimator/control partition seam
+/// (SWREQ-FALCON-REFVEC-P01): the file codec and the replay checker.
+pub mod refvec;
+
 // Kani harnesses for the wire decoder, in a PLAIN SIBLING rather than inside
 // `wire` itself: `cargo build` and `cargo test` cannot see a break in
 // `cfg(kani)` code, so these are exercised with `cargo kani`, and the crate is
@@ -49,6 +53,8 @@ pub mod wire;
 // authored — the orphaned-verified-leaf pattern this release line keeps finding.
 #[cfg(kani)]
 mod kani_proofs;
+#[cfg(kani)]
+mod refvec_kani;
 
 use falcon_core::{FlightBackend, ImuSample};
 

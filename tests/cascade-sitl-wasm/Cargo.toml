@@ -29,3 +29,6 @@ falcon-plant = { path = "../../crates/falcon-plant" }
 # The NATIVE half of the equivalence test: the SAME flight core the cascade
 # component wraps. Both sides call falcon-core; only the route differs.
 falcon-core = { path = "../../crates/falcon-core" }
+
+# The reference-vector codec and checker (REFVEC-P01).
+falcon-hitl = { path = "../../crates/falcon-hitl" }
