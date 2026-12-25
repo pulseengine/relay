@@ -13,7 +13,8 @@
 //!   BP-K04 `verify_crc16_table_matches_bitwise`  P03 table step == bitwise step
 //!   BP-K05 `verify_crc32c_table_matches_bitwise` P03 table step == bitwise step
 //!   BP-K06 `verify_block_crc_zeroes_only_value`  P03 erratum 8043, 8 B block
-//!   BP-K07 `verify_encoder_never_violates_strict` P04 Ok => strict rules hold
+//!   BP-K07 `verify_encoder_never_violates_strict_0..7` P04 Ok => strict rules hold
+//!   BP-K13 `verify_encoder_strict_cases_complete` P04 K07's cases leave none out
 //!   BP-K09 `verify_fragment_never_validates`     P07 flag set => validate Err (decode gate)
 //!   BP-K10 `verify_encoder_refuses_fragment`     P07 flag set => encode Err
 //!
@@ -189,9 +190,7 @@ fn sym_primary(crc_type: CrcType) -> PrimaryBlock<'static> {
 /// empty output buffer (a 64 B buffer, i.e. symbolic byte emission + CRC, did
 /// not finish in 1200 s locally); that the written bytes then decode strictly
 /// is shown by the unit tests and proptests::canonical_round_trip.
-#[kani::proof]
-#[kani::unwind(12)]
-fn verify_encoder_never_violates_strict() {
+fn encoder_strict_gate(bib_on_primary: bool, age_b: bool, age_c: bool) -> bool {
     let creation_time = if kani::any() { 0 } else { 812_345_678_901 };
     let p = PrimaryBlock {
         flags: small(),
@@ -208,13 +207,10 @@ fn verify_encoder_never_violates_strict() {
     };
     let mut v = BundleView::new(p);
     // Four blocks are always present with concrete data, so the block count
-    // and every data slice are concrete; only the block TYPES are symbolic.
+    // and every data slice are concrete; the block TYPES are fixed per case.
     // (Pushing blocks conditionally made the slice length symbolic and the
     // harness did not finish in 1200 s.) A non-BIB / non-age slot gets a
     // private-use type (192, 193, 194), which the rules ignore.
-    let bib_on_primary: bool = kani::any();
-    let age_b: bool = kani::any();
-    let age_c: bool = kani::any();
     let ages: u8 = u8::from(age_b) + u8::from(age_c);
     v.push(CanonicalBlock {
         block_type: if bib_on_primary { BLOCK_BIB } else { 192 },
@@ -263,8 +259,49 @@ fn verify_encoder_never_violates_strict() {
         Err(EncodeError::Invalid(_)) => assert!(!rules_hold),
         Ok(_) => panic!("an empty buffer cannot hold a bundle"),
     }
-    kani::cover!(rules_hold);
-    kani::cover!(!rules_hold);
+    rules_hold
+}
+
+/// The eight cases of BP-K07: every combination of the three block-type
+/// choices. Together they are the statement for all of them; with the choices
+/// symbolic in ONE harness the formula needed about 19 GB. A case with two
+/// Bundle Age blocks can only be refused.
+macro_rules! encoder_strict_cases {
+    ($($name:ident: $bib:literal, $age_b:literal, $age_c:literal;)*) => {
+        const STRICT_CASES: &[(bool, bool, bool)] = &[$(($bib, $age_b, $age_c)),*];
+        $(
+        #[kani::proof]
+        #[kani::unwind(12)]
+        fn $name() {
+            let rules_hold = encoder_strict_gate($bib, $age_b, $age_c);
+            if $age_b && $age_c {
+                assert!(!rules_hold);
+            } else {
+                kani::cover!(rules_hold);
+            }
+            kani::cover!(!rules_hold);
+        }
+    )*};
+}
+encoder_strict_cases! {
+    verify_encoder_never_violates_strict_0: false, false, false;
+    verify_encoder_never_violates_strict_1: false, false, true;
+    verify_encoder_never_violates_strict_2: false, true, false;
+    verify_encoder_never_violates_strict_3: false, true, true;
+    verify_encoder_never_violates_strict_4: true, false, false;
+    verify_encoder_never_violates_strict_5: true, false, true;
+    verify_encoder_never_violates_strict_6: true, true, false;
+    verify_encoder_never_violates_strict_7: true, true, true;
+}
+
+/// BP-K13: the cases of BP-K07 leave no combination out. Every other input
+/// (flags, CRC type, creation time, addresses, sequence) is symbolic over the
+/// same range in each case.
+#[kani::proof]
+#[kani::unwind(12)]
+fn verify_encoder_strict_cases_complete() {
+    let any: (bool, bool, bool) = (kani::any(), kani::any(), kani::any());
+    assert!(STRICT_CASES.contains(&any));
 }
 
 /// BP-K09 (P07): for EVERY flags value with bit 0 set (any u64) and any primary
