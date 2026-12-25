@@ -1,0 +1,39 @@
+artifacts:
+  - id: SWREQ-FALCON-SPLIT-P02
+    type: sw-req
+    title: "SPLIT-P02 — a release carries the three parts of the split vehicle as separate files"
+    status: implemented
+    release: falcon-v1.145.0
+    description: >
+      The parts must not fly yet.
+
+      The release bundle shall contain cascade-estimator, cascade-control and
+      cascade-split, each as its own component file named
+      falcon-cascade-<part>-vMM.wasm, listed in manifest.json with the role
+      `flight-core-part` and in the signed SHA256SUMS.
+
+      WHY. An integrator with two cores needs the estimator for the Cortex-M4
+      and the other two for the Cortex-M7 (jess#144). Until now each integrator
+      had to build them from the tag.
+
+      The parts are built like the published `cascade`: no_std,
+      wasm32-unknown-unknown, an 8 KiB stack, relocation data kept. They are
+      neither composed nor fused in the bundle. They are not pushed to the OCI
+      registry.
+
+      COMPARING WITH AN OWN BUILD. The sha256 of a file depends on the folder it
+      was built in, because of the custom sections. After
+      `wasm-tools strip -a`, two builds of cascade-estimator from different
+      folders with the same toolchain had the same sha256.
+    tags: [falcon, partition, split, release, wit, m4, m7, "575"]
+    fields:
+      req-type: interface
+      priority: should
+      verification-criteria: >
+        chain.yml runs scripts/build-components.sh on every change to it. The
+        bundle holds the three files. The script fails when a file is signed
+        but missing from the manifest, is not a component, or shares its world
+        with another one. The import allow-list names the three parts.
+    links:
+      - type: derives-from
+        target: SYSREQ-FALCON-020

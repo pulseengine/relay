@@ -91,8 +91,8 @@ artifacts:
 
       OUT OF SCOPE HERE, recorded so it is not mistaken for done: the
       three-partition shape (supervisor as its own component) is a separate
-      step; Bazel targets for the three components and their inclusion in the
-      release bundle are not added (the split is not published); the meld
+      step; Bazel targets for the three components are not added (their
+      inclusion in the release bundle is SWREQ-FALCON-SPLIT-P02); the meld
       `--memory shared --pack-rebase` fusion and the synth lowering are the
       follow-up #575 names.
     tags: [falcon, partition, split, supervisor, wit, wac, m4, m7, "575"]

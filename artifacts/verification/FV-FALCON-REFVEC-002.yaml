@@ -16,8 +16,8 @@ artifacts:
       of 207 single-slot changes reported, each at the right tick and slot.
       RV-10: every nav slot changes in every scenario and the motors differ.
       Not covered: the golden-log anchor (RV-08) and the release asset (RV-12).
-      The release bundle does not contain these two components yet, so the
-      replay runs on the CI build of them, not on a released file.
+      The release bundle holds these two components from falcon-v1.145.0 on;
+      the replay runs on the CI build of them, not on a released file.
     tags: [verification, falcon, reference-vectors, seam, partition, issue-376]
     fields:
       method: automated-test
