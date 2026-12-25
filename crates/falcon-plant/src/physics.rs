@@ -113,6 +113,10 @@ pub trait Physics {
     fn fail_rotor(&mut self, _rotor: usize) {}
 }
 
+/// Coulomb friction between the standing vehicle and the ground. The same
+/// assumed value as falcon-core's `GROUND_FRICTION`.
+pub const GROUND_FRICTION: f32 = 0.6;
+
 /// In-process reference impl — same toy integrator as
 /// `examples/falcon-sitl-hover`'s `Plant`. Kept here so the
 /// scaffold is runnable without external dependencies.
@@ -123,6 +127,8 @@ pub struct MockPhysics {
     /// ground" and a free-fall test can no longer fall. Scenarios that LAND
     /// turn it on; without it a vehicle that disarms in the air falls for the
     /// rest of the run and a landing verdict has nothing to measure (#398).
+    /// The ground also holds the vehicle sideways by Coulomb friction, as
+    /// `SimBackend`'s does ([`GROUND_FRICTION`]).
     pub ground_contact: bool,
     /// Body-frame angular velocity (rad/s).
     pub omega: [f32; 3],
@@ -282,6 +288,13 @@ impl Physics for MockPhysics {
         if self.ground_contact && self.p_ned[2] > 0.0 {
             self.p_ned[2] = 0.0;
             if self.v_ned[2] > 0.0 {
+                let grip = GROUND_FRICTION * self.v_ned[2];
+                let side = sqrtf(self.v_ned[0] * self.v_ned[0] + self.v_ned[1] * self.v_ned[1]);
+                let keep = if side > grip { 1.0 - grip / side } else { 0.0 };
+                for i in 0..2 {
+                    self.p_ned[i] -= dt * self.v_ned[i] * (1.0 - keep);
+                    self.v_ned[i] *= keep;
+                }
                 self.v_ned[2] = 0.0;
             }
         }
@@ -1056,6 +1069,28 @@ mod tests {
             "no thrust → should accelerate down (+z NED)"
         );
         assert!(p.v_ned[2] < 1.0, "1 step at dt=0.01 → v ≈ g*dt = 0.098 m/s");
+    }
+
+    /// A sliding vehicle comes to rest on the ground after v²/(2·μ·g), and
+    /// keeps sliding without one.
+    #[test]
+    fn the_ground_stops_a_sliding_vehicle() {
+        let slide = |ground| {
+            let mut p = MockPhysics::at_rest();
+            p.ground_contact = ground;
+            p.v_ned = [1.0, 0.0, 0.0];
+            for _ in 0..1000 {
+                p.step([0.0; 4], 0.001);
+            }
+            (p.v_ned[0], p.p_ned[0])
+        };
+        let (v, x) = slide(true);
+        assert_eq!(v, 0.0);
+        assert!(
+            (x - 1.0 / (2.0 * GROUND_FRICTION * GRAVITY)).abs() < 0.005,
+            "{x}"
+        );
+        assert!(slide(false).0 > 0.5);
     }
 
     #[test]

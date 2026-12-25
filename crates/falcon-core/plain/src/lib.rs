@@ -1708,6 +1708,11 @@ pub struct SimBackend {
     /// Model ground contact? (v1.27) When true the vehicle cannot descend below
     /// the surface (NED z = 0) and its vertical velocity is zeroed on contact —
     /// so a touchdown can settle. Default off (existing hover tests stay aloft).
+    ///
+    /// The ground also holds the vehicle sideways, by Coulomb friction up to
+    /// [`GROUND_FRICTION`] times the normal force, so a vehicle standing in the
+    /// wind stays where it is.
+    /// Not modelled: the legs. The ground does not stop a rotation.
     pub ground_contact: bool,
     /// Injected sensor pathologies (v1.9).
     pub path: Pathology,
@@ -1727,6 +1732,10 @@ pub struct SimBackend {
 }
 
 const GRAVITY: f32 = 9.81;
+
+/// Coulomb friction between the standing vehicle and the ground in
+/// [`SimBackend`]. An assumption (rubber feet on a hard surface), not measured.
+pub const GROUND_FRICTION: f32 = 0.6;
 
 impl SimBackend {
     /// Start at attitude `r0`, at rest, at altitude 0. `dt` = control period.
@@ -2055,6 +2064,15 @@ impl FlightBackend for SimBackend {
         if self.ground_contact && self.pos[2] > 0.0 {
             self.pos[2] = 0.0;
             if self.vel[2] > 0.0 {
+                // Friction: the sideways velocity drops by at most the
+                // coefficient times the vertical momentum the ground takes.
+                let grip = GROUND_FRICTION * self.vel[2];
+                let side = relay_math::sqrtf(self.vel[0] * self.vel[0] + self.vel[1] * self.vel[1]);
+                let keep = if side > grip { 1.0 - grip / side } else { 0.0 };
+                for i in 0..2 {
+                    self.pos[i] -= self.dt * self.vel[i] * (1.0 - keep);
+                    self.vel[i] *= keep;
+                }
                 self.vel[2] = 0.0;
             }
         }
