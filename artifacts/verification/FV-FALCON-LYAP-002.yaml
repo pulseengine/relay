@@ -2,9 +2,15 @@ artifacts:
   - id: FV-FALCON-LYAP-002
     type: sw-verification
     title: "Strict (cross-term) Lyapunov — exponential-decay inequality + CI-gated Lean proofs (v1.105)"
-    status: verified
+    status: implemented
     release: falcon-v1.105.0
     description: >
+      SCOPE, 25 December 2026: this is a model of `GeoAtt::moment`. The flight
+      core (falcon-core) does not call that function: in normal flight it uses
+      `desired_rate` with an ADRC rate controller, with a failed rotor
+      `moment_reduced`. The stability of the control law that flies is not
+      proven. "Deployed" and "real controller" below mean `moment`.
+
       Advances the deferred dynamic step of the geometric-controller stability
       argument (FV-FALCON-LYAP-001), and closes a long-standing orphaned-proof
       gap on the Lean track.

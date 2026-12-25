@@ -2,9 +2,15 @@ artifacts:
   - id: FV-FALCON-LYAP-003
     type: sw-verification
     title: "Strict Lyapunov on the REAL controller — runnable exponential-decay certificate + concrete rate (v1.106)"
-    status: verified
+    status: implemented
     release: falcon-v1.106.0
     description: >
+      SCOPE, 25 December 2026: this is a model of `GeoAtt::moment`. The flight
+      core (falcon-core) does not call that function: in normal flight it uses
+      `desired_rate` with an ADRC rate controller, with a failed rotor
+      `moment_reduced`. The stability of the control law that flies is not
+      proven. "Deployed" and "real controller" below mean `moment`.
+
       Grounds the abstract strict-Lyapunov certificate (FV-FALCON-LYAP-002 /
       proofs/lean/StrictLyapunov.lean) in the DEPLOYED geometric controller,
       establishing the concrete bound constants + exponential rate.

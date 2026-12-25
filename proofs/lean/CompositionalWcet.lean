@@ -6,6 +6,9 @@ import Mathlib.Data.List.Basic
 /-!
 # Compositional WCET for Relay Primitives
 
+This file sums assumed cycles, not measured ones. It does not show that a
+program meets its deadline on a processor.
+
 This is the **novel result** that distinguishes Relay from cFS-in-Rust:
 the WCET of a composed pipeline of stream transformers is bounded by the
 sum of the WCETs of its constituent primitives plus a small composition

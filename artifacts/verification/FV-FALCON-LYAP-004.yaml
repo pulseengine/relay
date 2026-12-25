@@ -2,9 +2,15 @@ artifacts:
   - id: FV-FALCON-LYAP-004
     type: sw-verification
     title: "Lyapunov exponential convergence — the deferred 'trajectory ⇒ converges' step, discharged (v1.107)"
-    status: verified
+    status: implemented
     release: falcon-v1.107.0
     description: >
+      SCOPE, 25 December 2026: this is a model of `GeoAtt::moment`. The flight
+      core (falcon-core) does not call that function: in normal flight it uses
+      `desired_rate` with an ADRC rate controller, with a failed rotor
+      `moment_reduced`. The stability of the control law that flies is not
+      proven. "Deployed" and "real controller" below mean `moment`.
+
       Closes the dynamic step that EVERY prior Lyapunov artifact in this repo
       (FV-FALCON-LYAP-001/002/003, GeometricLyapunov/PositionLyapunov/
       StrictLyapunov.lean) explicitly DEFERRED: "V̇ ≤ 0/−γV ⇒ the trajectory

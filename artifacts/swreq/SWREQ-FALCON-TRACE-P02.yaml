@@ -76,7 +76,7 @@ artifacts:
       The seventh was implemented by #735; its two rivet-query steps both
       execute.
 
-      RESIDUAL, 71, named per criterion (b)/(c), without this requirement
+      RESIDUAL, 72, named per criterion (b)/(c), without this requirement
       itself:
       32, every verifier step is absent or needs a tool the gate does not run (bazel, spar, wasmtime, meld, cosign, gz, renode, cargo kani marked bench-only): CCSDS-P01, CI-P01, CS-P01, DS-P01, FALCON-MELD-P01, FALCON-OCI-P01, FALCON-PERF-P01, FALCON-SIM-P04, FALCON-WASMCM-P01, FALCON-WIT-P01, FM-P01, HK-P01, MD-P01, MM-P01, RELAY-STREAM-P01, RELAY-STREAM-P02, RELAY-STREAM-P03, RELAY-STREAM-P04, RELAY-STREAM-P05, RELAY-STREAM-P06, RELAY-STREAM-P07, RELAY-STREAM-P08, RELAY-STREAM-P09, RELAY-STREAM-P10, RELAY-STREAM-P11, RELAY-STREAM-P12, RELAY-STREAM-P13, RELAY-STREAM-P14, SCA-P01, TBL-P01, TO-P01, TRANSPORT-P01.
       8, a verifier step is skipped as bench-only, so the gate never executes the substance: FALCON-OCI-P06, FALCON-OCI-P08, FALCON-SPLIT-P01, FALCON-TARGET-P01, FALCON-WASMCM-P02, FALCON-WASMEQ-P01, FALCON-WASMEQ-P03, RELAY-SUPPLY-P01.
@@ -91,6 +91,7 @@ artifacts:
       1, set back to `implemented` on 2026-12-23 (#415), because the Kani proof its criterion names has not finished (#260): FALCON-TRAJ-P01.
       1, set back to `implemented` on 2026-12-23, because the priority order it asks for is not shown: FALCON-MIX-P03.
       3, set back to `implemented` on 2026-12-24, because the time was not measured on the target: FALCON-EKF-P04, FALCON-RATE-P04, FALCON-WCET-P01.
+      1, set back to `implemented` on 2026-12-25, because its proofs model a control law the flight core does not call: FALCON-LYAP-P01.
 
     tags: [falcon, rivet, traceability, verification, hygiene, v1.136]
     fields:

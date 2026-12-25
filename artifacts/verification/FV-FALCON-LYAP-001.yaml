@@ -2,8 +2,14 @@ artifacts:
   - id: FV-FALCON-LYAP-001
     type: sw-verification
     title: "Full-state Lyapunov — kernel-checked Lean position+combined proof + runnable certificate (v0.38)"
-    status: verified
+    status: implemented
     description: >
+      SCOPE, 25 December 2026: this is a model of `GeoAtt::moment`. The flight
+      core (falcon-core) does not call that function: in normal flight it uses
+      `desired_rate` with an ADRC rate controller, with a failed rotor
+      `moment_reduced`. The stability of the control law that flies is not
+      proven. "Deployed" and "real controller" below mean `moment`.
+
       Verification of the v0.38 full-state Lyapunov certificate:
 
       1. Lean (proofs/lean/PositionLyapunov.lean) — KERNEL-CHECKED, 0
