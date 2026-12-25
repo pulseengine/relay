@@ -43,10 +43,10 @@ cargo test
 
 ### Formal Verification
 
-Triple-track verification following Gale's model:
-- **Verus**: SMT verification of component logic. No trait objects, closures, or async in verified code.
-- **Rocq**: Theorem proofs for stream routing correctness, scheduling properties.
-- **Lean**: Mathematical proofs for timing, priority, fairness.
+The proof tools we use, each where it fits:
+- **Verus**: SMT verification of component logic in the mission-layer crates. No trait objects, closures, or async in verified code.
+- **Rocq**: Theorem proofs about models of five mission-layer engines (limit checker, scheduler, stored commands, health, file transfer), and error bounds for sine and cosine.
+- **Lean**: Mathematical proofs about models of timing, buffer sizes and control stability. The control law in these models is not the one that flies.
 - **Kani**: Bounded model checking for runtime edge cases.
 
 ```bash
