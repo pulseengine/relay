@@ -16,7 +16,9 @@ mission-layer crates (19 `verus_test` targets in `BUILD.bazel`),
 the sch, sc, lc, hs and cfdp engines plus the sin/cos approximations
 (`proofs/rocq/`), and **Lean** for the Lyapunov algebra and WCET
 composition (`proofs/lean/`). The PX4-DNA control cascade has no Verus
-target, and the IEKF estimator is property-tested. witness exercised
+target, and the IEKF estimator is property-tested. The geofence in
+relay-lc and the health monitors in relay-hs are not part of the flight
+programs today. witness exercised
 299/2006 branches on the composed cascade through a sync sibling
 component (falcon-v1.80.0, [#213](https://github.com/pulseengine/relay/pull/213));
 this is a count of branches taken, not checked by a second method.

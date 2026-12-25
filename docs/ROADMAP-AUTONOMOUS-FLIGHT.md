@@ -8,9 +8,9 @@ technical direction.
 
 PulseEngine's question is *"AI writes the code. Who proves it's safe?"*
 This roadmap answers it for flight: reach **frontier flight capability**
-(PX4-class autonomy, then Swift-class agility) while being the only stack
-that **formally proves** the result — Kani + Verus + Lean + Rocq +
-witness MC/DC + sigil attestation, end to end.
+(PX4-class autonomy, then Swift-class agility) and show what is proven and
+what is only tested. Today: Kani proofs of single properties, and tests. The
+goal: Kani, Verus, Lean, Rocq, witness MC/DC and sigil attestation, end to end.
 
 Two destinations, fused in the chosen order **certified floor → agile
 ceiling**:
@@ -52,7 +52,7 @@ geometric SE(3), and the whole thing proven.
 | Inner loop / robustness | **INDI** (Incremental Nonlinear Dynamic Inversion) — sensor-based, model-light, robust; the basis of modern aggressive + fault-tolerant flight. | Rejects model uncertainty; enables rotor-loss survival. |
 | Allocation | Pseudo-inverse + **sequential desaturation / active-set**, reconfigurable under rotor loss. | Replaces the static 4×4 matrix; handles saturation + faults + arbitrary airframes. |
 | Agility | **Learned policy** (Swift, *Nature* 2023 — champion-level drone racing via deep RL, collective-thrust + body-rate interface) / NMPC. | The ceiling. Wrapped in a verified shield, not trusted bare. |
-| Verification frontier | SMT-verified neural-Lyapunov certificates, reachability (ReachNN). | We go further: formal proofs (Lean/Kani/Verus), not SMT-on-NN alone. |
+| Verification frontier | SMT-verified neural-Lyapunov certificates, reachability (ReachNN). | The goal: formal proofs (Lean, Kani, Verus) in addition to SMT on the network. Not built. |
 
 Sources: PX4 EKF2 architecture (DeepWiki / PX4 docs / PR #22262);
 Invariant EKF (Barrau & Bonnabel; arXiv:2404.10665 IterIEKF; J. Field
