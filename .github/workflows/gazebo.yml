@@ -131,7 +131,7 @@ jobs:
       # wac. Neither is on a hosted runner. install-action serves prebuilt
       # binaries, so this is seconds rather than a source build of both.
       - name: Install cargo-component + wac
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-component,wac-cli
 
